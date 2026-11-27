@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TREASURE FAN HUB | 推し診断・歴史＆ツアー・曲一覧・エピソード図鑑・プロフィール</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind CSS のカスタムカラーとダークモード設定
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+          },
+          colors: {
+            treasure: {
+              50: '#eef8ff',
+              100: '#d8efff',
+              200: '#b9e4ff',
+              300: '#89d4ff',
+              400: '#52bbff',
+              500: '#2a9dff',
+              600: '#147ef5',
+              700: '#0d67e1',
+              800: '#1153b6',
+              900: '#14478f',
+              950: '#112d57',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+    .glass-card {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .toast-enter {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    /* 横スクロールバーの微調整 */
+    .no-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+    .no-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 selection:bg-treasure-500 selection:text-white">
+  <!-- アプリルート -->
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <!-- 通知トースト用エリア -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-[90vw]"></div>
+
+  <script>
+    // =========================================================================
+    // 1. マスターデータ定義
+    // =========================================================================
+
+    // アルバム・作品別ディスコグラフィ（「BOY」〜「SHOCK」・未発売曲まで収録）
+    const DEFAULT_ALBUMS = [
+      {
+        id: 'ch1',
+        title: 'THE FIRST STEP : CHAPTER ONE',
+        year: '2020.08.07',
+        type: '1st Single Album',
+        songs: [
+          { title: 'BOY', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=JSAfPh1A25E&list=RDJSAfPh1A25E&start_radio=1', note: 'デビュー曲。力強いビートと群舞で鮮烈なスタートを切った代表曲。' },
+          { title: 'COME TO ME', lang: 'KR', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=JhLqFWXlU9A&list=RDJhLqFWXlU9A&start_radio=1', note: '初々しさと爽やかなメロディが印象的なミディアムナンバー。パフォーマンス映像で楽しめる一曲。' },
+        ],
+      },
+      {
+        id: 'ch2',
+        title: 'THE FIRST STEP : CHAPTER TWO',
+        year: '2020.09.18',
+        type: '2nd Single Album',
+        songs: [
+          { title: 'I LOVE YOU', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=_hFarg-Obuc&list=RD_hFarg-Obuc&start_radio=1', note: '疾走感と情熱が溢れるタイトル曲。ライブでも盛り上がる人気曲。' },
+          { title: 'B.L.T (BLING LIKE THIS)', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=_7KFoF2_ffY&list=RD_7KFoF2_ffY&start_radio=1', note: '明るく弾けるグルーヴが心地よいポップチューン。' },
+        ],
+      },
+      {
+        id: 'ch3',
+        title: 'THE FIRST STEP : CHAPTER THREE',
+        year: '2020.11.06',
+        type: '3rd Single Album',
+        songs: [
+          { title: 'MMM', lang: 'KR', mood: 'cool', sound: 'beat', mv: 'https://www.youtube.com/watch?v=RjbNMogQw8s&list=RDRjbNMogQw8s&start_radio=1', note: '重厚なサウンドとダークなカリスマ性が光るタイトル曲。' },
+          { title: 'ORANGE', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=sA3taBUfp-Q&list=RDsA3taBUfp-Q&start_radio=1', note: 'アサヒ作詞作曲の夕暮れバラード。切なさと温かさが胸を打つ名曲。' },
+        ],
+      },
+      {
+        id: 'treasure_effect',
+        title: 'THE FIRST STEP : TREASURE EFFECT',
+        year: '2021.01.11',
+        type: '1st Studio Album',
+        songs: [
+          { title: 'MY TREASURE', lang: 'KR', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=p9LLoijPQfg&list=RDp9LLoijPQfg&start_radio=1', note: '希望と温かさに満ちたポジティブアンセム。' },
+          { title: 'BE WITH ME', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=GEWJB1W9bl0&list=RDGEWJB1W9bl0&start_radio=1', note: '軽快なリズムで前向きな気分になれる収録曲。' },
+          { title: 'SLOWMOTION', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=x2OnPmUcObo', note: '穏やかで優しいボーカルが染み入るミディアム曲。' },
+          { title: 'BOY', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=JSAfPh1A25E&list=RDJSAfPh1A25E&start_radio=1', note: '『TREASURE EFFECT』にも収録されたデビュー曲。' },
+          { title: 'COME TO ME', lang: 'KR', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=JhLqFWXlU9A&list=RDJhLqFWXlU9A&start_radio=1', note: '初々しさと爽やかなメロディが印象的なミディアムナンバー。パフォーマンス映像で楽しめる一曲。' },
+          { title: 'I LOVE YOU', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=_hFarg-Obuc&list=RD_hFarg-Obuc&start_radio=1', note: '疾走感と情熱が溢れる人気曲。' },
+          { title: 'B.L.T (BLING LIKE THIS)', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=_7KFoF2_ffY&list=RD_7KFoF2_ffY&start_radio=1', note: '明るく弾けるグルーヴが心地よいポップチューン。' },
+          { title: 'MMM', lang: 'KR', mood: 'cool', sound: 'beat', mv: 'https://www.youtube.com/watch?v=RjbNMogQw8s&list=RDRjbNMogQw8s&start_radio=1', note: '重厚なサウンドとダークなカリスマ性が光るナンバー。' },
+          { title: 'ORANGE', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=sA3taBUfp-Q&list=RDsA3taBUfp-Q&start_radio=1', note: 'アサヒ作詞作曲の夕暮れバラード。切なさと温かさが胸を打つ名曲。' },
+          { title: 'GOING CRAZY (2021 Ver.)', lang: 'KR', mood: 'emo', sound: 'groove', mv: 'https://www.youtube.com/watch?v=u01r0O5WsEo&list=RDu01r0O5WsEo&start_radio=1', note: '『YG宝石箱』時代からの人気曲を再録したエモーショナルな一曲。' },
+        ],
+      },
+      {
+        id: 'jp_1st_album',
+        title: 'THE FIRST STEP : TREASURE EFFECT (JP)',
+        year: '2021.03.31',
+        type: 'Japan 1st Album',
+        songs: [
+          { title: 'BOY (Japanese Ver.)', lang: 'JP', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=VOapML6KyWE&list=RDVOapML6KyWE&start_radio=1', note: 'デビュー曲の日本語バージョン。' },
+          { title: 'I LOVE YOU (Japanese Ver.)', lang: 'JP', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=oLstWoMF4Pc&list=RDoLstWoMF4Pc&start_radio=1', note: '日本語詞でも熱量たっぷりに歌い上げた人気バージョン。' },
+          { title: 'MY TREASURE (Japanese Ver.)', lang: 'JP', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=J_1zJ4ka37A&list=RDJ_1zJ4ka37A&start_radio=1', note: '日本語の歌詞がよりストレートに届くハートフルなバージョン。' },
+          { title: 'SLOWMOTION (Japanese Ver.)', lang: 'JP', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=kA0aTEQHsLA&list=RDkA0aTEQHsLA&start_radio=1', note: '穏やかで優しいメロディを日本語で味わえるバージョン。' },
+          { title: 'BEAUTIFUL', lang: 'JP', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=UKXeico0yeI&list=RDUKXeico0yeI&start_radio=1', note: 'アニメ『ブラッククローバー』EDテーマとしても親しまれた日本オリジナル曲。' },
+        ],
+      },
+      {
+        id: 'second_step_ch1',
+        title: 'THE SECOND STEP : CHAPTER ONE',
+        year: '2022.02.15',
+        type: '1st Mini Album',
+        songs: [
+          { title: 'JIKJIN', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=ZJaKdBBzUYk', note: '直進を意味するタイトル通り、圧倒的スピード感と爆発力を見せた代表曲。' },
+          { title: 'U', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=gcTQ0qAyvn8&list=RDgcTQ0qAyvn8&start_radio=1', note: '爽やかで軽やかなポップナンバー。' },
+          { title: 'DARARI', lang: 'KR', mood: 'emo', sound: 'groove', mv: 'https://www.youtube.com/watch?v=2bCdVnoztc8&list=RD2bCdVnoztc8&start_radio=1', note: '世界中のリスナーに愛されたR&Bグルーヴの名曲。' },
+          { title: 'IT’S OKAY', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=jha-hjbhCps&list=RDjha-hjbhCps&start_radio=1', note: 'そっと背中を押してくれる優しいメッセージソング。' },
+          { title: 'BFF', lang: 'KR', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=jrVsBjol0BE&list=RDjrVsBjol0BE&start_radio=1', note: '大切な存在との絆や親しみやすさが伝わるナンバー。' },
+        ],
+      },
+      {
+        id: 'second_step_ch2',
+        title: 'THE SECOND STEP : CHAPTER TWO',
+        year: '2022.10.04',
+        type: '2nd Mini Album',
+        songs: [
+          { title: 'HELLO', lang: 'KR', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=aPd9exmH17o&list=RDaPd9exmH17o&start_radio=1', note: '再会や挨拶をテーマにした温かく多幸感あふれるタイトル曲。' },
+          { title: 'VOLKNO', lang: 'KR', mood: 'cool', sound: 'beat', mv: 'https://www.youtube.com/watch?v=Dbs3l_ZJR6o&list=RDDbs3l_ZJR6o&start_radio=1', isUnit: true, unitMembers: 'ヒョンソク・ヨシ・ハルト', note: 'ヒョンソク・ヨシ・ハルトのラップユニットによる重厚なヒップホップ曲。' },
+          { title: 'CLAP!', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=8B4y9eeCAUU&list=RD8B4y9eeCAUU&start_radio=1', note: '手拍子とビートが一体感を生むエネルギッシュなナンバー。' },
+          { title: 'THANK YOU (ASAHI × HARUTO UNIT)', lang: 'KR', mood: 'emo', sound: 'groove', mv: 'https://www.youtube.com/watch?v=cyrGAnZUp1U&list=RDcyrGAnZUp1U&start_radio=1', isUnit: true, unitMembers: 'アサヒ × ハルト', note: 'アサヒ＆ハルトのユニット曲。クールさと切なさが溶け合う人気曲。' },
+          { title: 'HOLD IT IN', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=EF-EFEoakkk&list=RDEF-EFEoakkk&start_radio=1', note: '『THE SECOND STEP : CHAPTER TWO』収録曲。' },
+          { title: 'DARARI (ROCK REMIX VER.)', lang: 'KR', mood: 'cool', sound: 'beat', mv: 'https://www.youtube.com/watch?v=h5LdR1J5URU&list=RDh5LdR1J5URU&start_radio=1', cdOnly: true, note: 'CD限定収録のDARARI ROCK REMIX VER。' },
+          { title: 'GONNA BE FINE', lang: 'KR', mood: 'emo', sound: 'vocal', mv: null, cdOnly: true, note: 'CD限定収録（男子校怪談の曲）。' },
+        ],
+      },
+      {
+        id: 'jp_2nd_album',
+        title: 'THE SECOND STEP : CHAPTER TWO (JP)',
+        year: '2022.11.30',
+        type: 'Japan 2nd Album',
+        songs: [
+          { title: 'JIKJIN (Japanese Ver.)', lang: 'JP', mood: 'hype', sound: 'beat', mv: 'https://youtu.be/rP8fq4x2tEo?si=QL4mQRFqNvYlXHOH', note: 'ライブでも定番の日本語バージョン。' },
+          { title: 'HELLO (Japanese Ver.)', lang: 'JP', mood: 'fresh', sound: 'vocal', mv: 'https://youtu.be/v3SQVaG7ej0?si=zKRtuA6JHn08_Zaf', note: '日本のファンへの想いが一層響く日本語バージョン。' },
+          { title: 'DARARI (Japanese Ver.)', lang: 'JP', mood: 'emo', sound: 'groove', mv: 'https://youtu.be/gNV4lf1JTTM?si=IKtZ-iFezp9lpP5B', note: '日本語詞で表現された人気曲「DARARI」の日本語バージョン。' },
+          { title: 'VOLKNO (Japanese Ver.)', lang: 'JP', mood: 'cool', sound: 'beat', mv: null, isUnit: true, unitMembers: 'ヒョンソク・ヨシ・ハルト', note: 'ヒョンソク・ヨシ・ハルトのラップユニット曲「VOLKNO」の日本語バージョン。' },
+          { title: 'THANK YOU (ASAHI × HARUTO UNIT) (Japanese Ver.)', lang: 'JP', mood: 'emo', sound: 'groove', mv: null, isUnit: true, unitMembers: 'アサヒ × ハルト', note: 'アサヒ＆ハルトのユニット曲「THANK YOU」の日本語バージョン。' },
+          { title: 'DARARI (ROCK REMIX) (Japanese Ver.)', lang: 'JP', mood: 'cool', sound: 'beat', mv: null, cdOnly: true, note: 'CD限定収録。' },
+          { title: '病 (Yamai)', lang: 'JP', mood: 'emo', sound: 'groove', mv: 'https://youtu.be/vjZFW078uwY?si=Kll12Lz_FVLoBkTd', note: 'アサヒが手掛けた日本オリジナル曲。耽美で中毒性の高い一曲。' },
+          { title: 'HOLD IT IN (Japanese Ver.)', lang: 'JP', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=i24OKC6BFYk&list=RDi24OKC6BFYk&start_radio=1', note: '「HOLD IT IN」の日本語バージョン。' },
+        ],
+      },
+      {
+        id: 'here_i_stand_2023',
+        title: 'HERE I STAND',
+        year: '2023.02.29',
+        type: 'Single / Release',
+        songs: [
+          { title: 'HERE I STAND', lang: 'JP', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=Ffe36iIME70', note: '2023年2月29日リリースの「HERE I STAND」。心に響くメロディとメッセージが印象的な一曲。' },
+        ],
+      },
+      {
+        id: 'reboot',
+        title: 'REBOOT',
+        year: '2023.07.28',
+        type: '2nd Studio Album',
+        songs: [
+          { title: 'BONA BONA', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=gxeyC1cPJsA&list=RDgxeyC1cPJsA&start_radio=1', note: 'マーチングドラムとパワフルなパフォーマンスが印象的なリード曲。' },
+          { title: 'I WANT YOUR LOVE', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=IVT7O4jOnZM&list=RDIVT7O4jOnZM&start_radio=1', note: 'リズミカルで華やかなポップチューン。パフォーマンス映像で楽しめる一曲。' },
+          { title: 'MOVE (T5)', lang: 'KR', mood: 'cool', sound: 'groove', mv: 'https://www.youtube.com/watch?v=IR8gXjm507Y&list=RDIR8gXjm507Y&start_radio=1', isUnit: true, unitMembers: 'T5（ジュンギュ・ジフン・ジェヒョク・ドヨン・ジョンファン）', note: 'ジュンギュ参加のユニットT5による洗練されたダンスナンバー。' },
+          { title: 'G.O.A.T (RAP UNIT)', lang: 'KR', mood: 'cool', sound: 'beat', mv: 'https://www.youtube.com/watch?v=A83QjKzjMhY&list=RDA83QjKzjMhY&start_radio=1', isUnit: true, unitMembers: 'ラップユニット（ヒョンソク・ヨシ・ハルト）', note: 'ラップラインのスキルと存在感が光るアッパーチューン。' },
+          { title: 'STUPID', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=s9oOUWhrNQ4&list=RDs9oOUWhrNQ4&start_radio=1', note: '切ない感情を丁寧に紡ぐミディアムバラード。' },
+          { title: 'THE WAY TO', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=c3AMODP_w_k&list=RDc3AMODP_w_k&start_radio=1', note: 'ボーカルラインの魅力が際立つエモーショナルな一曲。' },
+          { title: 'WONDERLAND', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=oBF0-rJgIXk&list=RDoBF0-rJgIXk&start_radio=1', note: '開放感と明るさに満ちたポップナンバー。' },
+          { title: 'B.O.M.B', lang: 'KR', mood: 'hype', sound: 'groove', mv: 'https://www.youtube.com/watch?v=uxmzwbGpH30&list=RDuxmzwbGpH30&start_radio=1', note: 'キャッチーなフックで世界的なバイラルヒットを記録した人気曲。' },
+          { title: 'LOVESICK', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=wVfv3K6ed_Q&list=RDwVfv3K6ed_Q&start_radio=1', note: '恋の切なさを繊細に描いたバラード系ナンバー。' },
+          { title: 'RUN', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=CsCFooqlLS4&list=RDCsCFooqlLS4&start_radio=1', note: '『REBOOT』収録曲。' },
+        ],
+      },
+      {
+        id: 'reboot_jp_special_2024',
+        title: 'REBOOT JP SPECIAL SELECTION',
+        year: '2024.02.21',
+        type: 'Japan Special Selection',
+        songs: [
+          { title: 'LET IT BURN', lang: 'JP', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=FLQr4BCRu6c&list=RDFLQr4BCRu6c&start_radio=1', note: '『REBOOT JP SPECIAL SELECTION』収録曲。' },
+          { title: 'BONA BONA -JP Ver.-', lang: 'JP', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=w8iXV_2M62k&list=RDw8iXV_2M62k&start_radio=1', note: '「BONA BONA」日本語バージョン。' },
+          { title: 'MOVE (T5) -JP Ver.-', lang: 'JP', mood: 'cool', sound: 'groove', mv: 'https://www.youtube.com/watch?v=fLifNUFAYOg&list=RDfLifNUFAYOg&start_radio=1', isUnit: true, unitMembers: 'T5（ジュンギュ・ジフン・ジェヒョク・ドヨン・ジョンファン）', note: '「MOVE (T5)」日本語バージョン。' },
+          { title: 'B.O.M.B -JP Ver.-', lang: 'JP', mood: 'hype', sound: 'groove', mv: 'https://www.youtube.com/watch?v=aPIUkBw-244&list=RDaPIUkBw-244&start_radio=1', note: '「B.O.M.B」日本語バージョン。' },
+          { title: 'STUPID -JP Ver.-', lang: 'JP', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=z44jPIEo4ZU&list=RDz44jPIEo4ZU&start_radio=1', note: '「STUPID」日本語バージョン。' },
+        ],
+      },
+      {
+        id: 'ds_king_kong_2024',
+        title: 'KING KONG (Digital Single)',
+        year: '2024.05.28',
+        type: 'Digital Single',
+        songs: [
+          { title: 'KING KONG', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=h_wKZweFN1E&list=HMXZYCkUOSjDdVFp', note: 'デジタルシングルとして配信されたパワフルナンバー。' },
+        ],
+      },
+      {
+        id: 'king_kong_jp_2024',
+        title: 'KING KONG (Japanese Ver.)',
+        year: '2024.08.21',
+        type: 'Japan Release',
+        songs: [
+          { title: 'KING KONG (Japanese Ver.)', lang: 'JP', mood: 'hype', sound: 'beat', mv: 'https://youtu.be/h_wKZweFN1E?si=HMXZYCkUOSjDdVFp', note: '「KING KONG」日本語バージョン。' },
+          { title: 'REVERSE', lang: 'JP', mood: 'cool', sound: 'beat', mv: 'https://www.youtube.com/watch?v=rAyiiWgjzGA&list=RDrAyiiWgjzGA&start', note: '『KING KONG (Japanese Ver.)』収録曲。' },
+        ],
+      },
+      {
+        id: 'pleasure_2025',
+        title: 'PLEASURE',
+        year: '2025.03.07',
+        type: 'Special Mini Album',
+        songs: [
+          { title: 'YELLOW', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=R55VGD7aYUI&list=RDR55VGD7aYUI&start_radio=1', note: '『PLEASURE』期を象徴する温かく軽やかなナンバー。' },
+          { title: 'SARURU', lang: 'KR', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=uEZunHs4E0I&list=RDuEZunHs4E0I&start_radio=1', note: '『PLEASURE』収録の心地よいグルーヴと明るさが魅力の楽曲。' },
+          { title: 'WHATEVER, WHENEVER', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=TZAiytYTBHY&list=RDTZAiytYTBHY&start_radio=1', note: '『PLEASURE』収録のポジティブで軽快なナンバー。' },
+          { title: 'LAST NIGHT', lang: 'KR', mood: 'emo', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=eBrvBlnhR9c&list=RDeBrvBlnhR9c&start_radio=1', note: '『PLEASURE』収録の余韻とエモーションが響く一曲。' },
+        ],
+      },
+      {
+        id: 'love_pulse_2025',
+        title: 'LOVE PULSE',
+        year: '2025.09.01',
+        type: '3rd Mini Album',
+        songs: [
+          { title: 'PARADISE', lang: 'KR', mood: 'emo', sound: 'groove', mv: 'https://www.youtube.com/watch?v=gZNQs3jA7aE', note: '3rd MINI ALBUM『LOVE PULSE』タイトル曲。' },
+          { title: 'EVERYTHING', lang: 'KR', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=tZCO_0nSu4o&list=RDtZCO_0nSu4o&start_radio=1', note: '『LOVE PULSE』収録の温かくストレートな想いが伝わる楽曲。' },
+          { title: 'NOW FOREVER', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=-3NRu9GB8zs&list=RD-3NRu9GB8zs&start_radio=1', note: '『LOVE PULSE』収録の高揚感あふれるナンバー。' },
+          { title: 'BETTER THAN ME', lang: 'KR', mood: 'cool', sound: 'groove', mv: 'https://www.youtube.com/watch?v=e5llkCmysGY&list=RDe5llkCmysGY&start_radio=1', note: '『LOVE PULSE』収録の洗練されたリズムとクールな表現が光る一曲。' },
+        ],
+      },
+      {
+        id: 'special_jp_love_pulse_2025',
+        title: 'TREASURE SPECIAL JP SELECTION [LOVE PULSE]（配信限定）',
+        year: '2025.11.10',
+        type: 'Digital JP Selection',
+        songs: [
+          { title: 'EVERYTHING -JP Ver.-', lang: 'JP', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=1hYXiYthuMU&list=RD1hYXiYthuMU&start_radio=1', note: '配信限定『TREASURE SPECIAL JP SELECTION [LOVE PULSE]』収録。' },
+          { title: 'PARADISE -JP Ver.-', lang: 'JP', mood: 'emo', sound: 'groove', mv: 'https://youtu.be/YSS6BLw1T68?si=iTyE__q7jsvlsuRr', note: '配信限定『TREASURE SPECIAL JP SELECTION [LOVE PULSE]』収録。' },
+        ],
+      },
+      {
+        id: 'new_wav_album',
+        title: 'NEW WAV',
+        year: '2026.06.01',
+        type: 'Album',
+        songs: [
+          { title: 'IF I', lang: 'KR', mood: 'fresh', sound: 'vocal', mv: 'https://www.youtube.com/watch?v=QERKD90hG98&list=RDQERKD90hG98&start_radio=1', note: '『NEW WAV』収録。前向きな余韻を残す韓国語楽曲。' },
+          { title: 'DANGER', lang: 'KR', mood: 'cool', sound: 'beat', mv: 'https://www.youtube.com/watch?v=DIxRlfHq9Fo&list=RDDIxRlfHq9Fo&start_radio=1', note: '『NEW WAV』収録。スリリングでエッジィなパフォーマンスビデオが楽しめる一曲。' },
+          { title: 'NA-LY-NA', lang: 'KR', mood: 'hype', sound: 'groove', mv: 'https://www.youtube.com/watch?v=GCedXwbwMfQ&list=RDGCedXwbwMfQ&start_radio=1', isUnit: true, unitMembers: 'ヒョンソク・ヨシ・ハルト', note: '『NEW WAV』のユニット曲（ヒョンソク・ヨシ・ハルト）。キャッチーで弾けるリズムが耳に残るナンバー。' },
+          { title: 'ZOOM ZOOM', lang: 'KR', mood: 'hype', sound: 'beat', mv: 'https://www.youtube.com/watch?v=08urwyXZ2uU&list=RD08urwyXZ2uU&start_radio=1', note: '『NEW WAV』収録。スピード感と躍動感あふれるパフォーマンスが魅力の一曲。' },
+        ],
+      },
+      {
+        id: 'ds_shock',
+        title: 'SHOCK',
+        year: '2026.11.02',
+        type: 'Release',
+        songs: [
+          { title: 'SHOCK', lang: 'KR', mood: 'cool', sound: 'beat', mv: 'https://www.youtube.com/watch?v=u_hpZueWI9g&list=RDu_hpZueWI9g&start_radio=1', note: '鋭いビートと衝撃的なサウンドが特徴の一曲。' },
+        ],
+      },
+      {
+        id: 'unreleased_tracks',
+        title: '未発売曲',
+        year: 'UNRELEASED',
+        type: 'Unreleased',
+        songs: [
+          { title: 'EVERYDAY', lang: 'KR', mood: 'fresh', sound: 'groove', mv: 'https://www.youtube.com/watch?v=SW0a8yAf1eI&list=RDSW0a8yAf1eI&start_radio=1', note: 'ファンのために作られた曲。' },
+        ],
+      },
+    ];
+
+    // メンバーマスターデータ（推し診断・プロフィール＆個人写真リンクで共用）
+    const OSHI_MEMBERS = [
+      {
+        id: 'hyunsuk',
+        name: 'CHOI HYUN SUK（チェ・ヒョンソク）',
+        shortName: 'HYUN SUK',
+        birthday: '1999.04.21',
+        birthplace: '韓国 ソウル特別市',
+        mbti: 'ENFP',
+        position: 'リーダー / ラッパー / パフォーマー',
+        role: 'リーダー / ラッパー / パフォーマー',
+        vibe: 'トレンド最先端のファッションセンスと圧倒的なステージ熱量',
+        song: 'VOLKNO / G.O.A.T / NA-LY-NA',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002145',
+        photoUrl: 'https://placehold.co/600x750/147ef5/ffffff?text=CHOI+HYUN+SUK',
+        summary: 'ステージに上がった瞬間の爆発力と、メンバーやファンを鼓舞する情熱的なカリスマが魅力。細部までこだわり抜くクリエイティブさも光る存在です。',
+      },
+      {
+        id: 'jihoon',
+        name: 'JIHOON（ジフン）',
+        shortName: 'JIHOON',
+        birthday: '2000.03.14',
+        birthplace: '韓国 釜山広域市',
+        mbti: 'ESTJ',
+        position: 'ボーカル / パフォーマー',
+        role: 'ボーカル / パフォーマー',
+        vibe: '頼れるムードメーカー＆爽やかなオールラウンダー',
+        song: 'JIKJIN / MOVE (T5) / MY TREASURE',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002146',
+        photoUrl: 'https://placehold.co/600x750/0d67e1/ffffff?text=JIHOON',
+        summary: 'キレのあるダンスと安定したボーカル、そして場を明るくまとめる安心感が魅力。ライブでの盛り上げ上手な姿に惹かれるファン多数です。',
+      },
+      {
+        id: 'yoshi',
+        name: 'YOSHI（ヨシ）',
+        shortName: 'YOSHI',
+        birthday: '2000.05.15',
+        birthplace: '日本 兵庫県神戸市',
+        mbti: 'INFP',
+        position: 'ラッパー / プロデューサー',
+        role: 'ラッパー / プロデューサー',
+        vibe: '独特のグルーヴとアーティスティックな感性',
+        song: 'VOLKNO / NA-LY-NA / ORANGE',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002147',
+        photoUrl: 'https://placehold.co/600x750/1153b6/ffffff?text=YOSHI',
+        summary: '低音ボイスと唯一無二のフロウ、さらに音楽制作やアート面でも才能を発揮する表現者。クールな見た目と優しい人柄のギャップも魅力です。',
+      },
+      {
+        id: 'junkyu',
+        name: 'JUNKYU（ジュンギュ）',
+        shortName: 'JUNKYU',
+        birthday: '2000.09.09',
+        birthplace: '韓国 忠清北道忠州市',
+        mbti: 'INFJ',
+        position: 'ボーカル / パフォーマー',
+        role: 'ボーカル / パフォーマー',
+        vibe: '唯一無二の甘い歌声と愛されキャラ',
+        song: 'MOVE (T5) / DARARI / SLOWMOTION',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002148',
+        photoUrl: 'https://placehold.co/600x750/2a9dff/ffffff?text=JUNKYU',
+        summary: '一度聴いたら耳に残る心地よい歌声と、自然体で愛らしいキャラクターが魅力。温かく包み込むような表現力で心を掴みます。',
+      },
+      {
+        id: 'jaehyuk',
+        name: 'YOON JAE HYUK（ユン・ジェヒョク）',
+        shortName: 'JAE HYUK',
+        birthday: '2001.07.23',
+        birthplace: '韓国 京畿道龍仁市',
+        mbti: 'ISFP',
+        position: 'ボーカル / パフォーマー',
+        role: 'ボーカル / パフォーマー',
+        vibe: '真っ直ぐな情熱とクール＆スイートな二面性',
+        song: 'BONA BONA / MOVE (T5) / HELLO',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002150',
+        photoUrl: 'https://placehold.co/600x750/52bbff/0f172a?text=YOON+JAE+HYUK',
+        summary: '努力家な一面と、ステージで見せる堂々としたパフォーマンス、笑顔のギャップが魅力。一緒にいると前向きなパワーをもらえるタイプです。',
+      },
+      {
+        id: 'asahi',
+        name: 'ASAHI（アサヒ）',
+        shortName: 'ASAHI',
+        birthday: '2001.08.20',
+        birthplace: '日本 大阪府大阪市',
+        mbti: 'INFP',
+        position: 'ボーカル / シンガーソングライター',
+        role: 'ボーカル / シンガーソングライター',
+        vibe: '静謐な世界観とエモーショナルなメロディメーカー',
+        song: 'ORANGE / 病 (Yamai) / THANK YOU',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002151',
+        photoUrl: 'https://placehold.co/600x750/14478f/ffffff?text=ASAHI',
+        summary: '「ORANGE」や「病 (Yamai)」など数々の名曲を生み出す感性と、独特のユーモア・マイペースさが魅力。深い余韻を残す世界観に引き込まれます。',
+      },
+      {
+        id: 'doyoung',
+        name: 'DOYOUNG（ドヨン）',
+        shortName: 'DOYOUNG',
+        birthday: '2003.12.04',
+        birthplace: '韓国 ソウル特別市',
+        mbti: 'ENTJ',
+        position: 'メインダンサー / ボーカル',
+        role: 'メインダンサー / ボーカル',
+        vibe: '精密なダンススキルと芯のある表現力',
+        song: 'KING KONG / MOVE (T5) / ZOOM ZOOM',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002153',
+        photoUrl: 'https://placehold.co/600x750/0c4a6e/ffffff?text=DOYOUNG',
+        summary: 'しなやかさと力強さを兼ね備えたダンスと、ステージでの集中力・キレ味が魅力。クールな表情とメンバー想いな一面も人気の理由です。',
+      },
+      {
+        id: 'haruto',
+        name: 'HARUTO（ハルト）',
+        shortName: 'HARUTO',
+        birthday: '2004.04.05',
+        birthplace: '日本 福岡県福岡市',
+        mbti: 'ISFP',
+        position: 'ラッパー',
+        role: 'ラッパー',
+        vibe: '重低音ラップとスタイリッシュな存在感',
+        song: 'THANK YOU / G.O.A.T / DANGER',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002154',
+        photoUrl: 'https://placehold.co/600x750/1e293b/ffffff?text=HARUTO',
+        summary: '深みのある低音ラップと洗練されたステージマナーが魅力。楽曲の空気を一気に引き締める表現力と、時折見せるお茶目な一面が光ります。',
+      },
+      {
+        id: 'jeongwoo',
+        name: 'PARK JEONG WOO（パク・ジョンウ）',
+        shortName: 'JEONG WOO',
+        birthday: '2004.09.28',
+        birthplace: '韓国 全羅北道益山市',
+        mbti: 'ISFP',
+        position: 'メインボーカル',
+        role: 'メインボーカル',
+        vibe: '圧倒的な歌唱力とソウルフルな感情表現',
+        song: 'IT’S OKAY / THE WAY TO / PARADISE',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002155',
+        photoUrl: 'https://placehold.co/600x750/0369a1/ffffff?text=PARK+JEONG+WOO',
+        summary: 'ハイトーンから繊細なファルセットまで自在に操るボーカル力が魅力。楽曲のクライマックスを鮮やかに彩る歌声に惹きつけられます。',
+      },
+      {
+        id: 'junghwan',
+        name: 'SO JUNG HWAN（ソ・ジョンファン）',
+        shortName: 'JUNG HWAN',
+        birthday: '2005.02.18',
+        birthplace: '韓国 全羅北道益山市',
+        mbti: 'INFJ',
+        position: 'ボーカル / パフォーマー',
+        role: 'ボーカル / パフォーマー',
+        vibe: '成長し続ける表現力と天性の愛され力',
+        song: 'EVERYTHING / MOVE (T5) / YELLOW',
+        officialProfileUrl: 'https://ygex.jp/treasure/profile/detail.php?id=1002156',
+        photoUrl: 'https://placehold.co/600x750/2563eb/ffffff?text=SO+JUNG+HWAN',
+        summary: '年々磨きがかかるボーカルとダンス、そして末っ子らしい可愛らしさと堂々としたステージングのバランスが魅力です。',
+      },
+    ];
+
+    const OSHI_QUESTIONS = [
+      {
+        q: 'Q1. ライブで一番テンションが上がる瞬間は？',
+        options: [
+          { label: '重厚なビートとラップで会場が揺れる瞬間', weights: { hyunsuk: 2, yoshi: 2, haruto: 2, doyoung: 1 } },
+          { label: '爽やかなメロディと笑顔で多幸感に包まれる瞬間', weights: { jihoon: 2, junkyu: 2, jaehyuk: 2, junghwan: 1 } },
+          { label: '切ないバラードやエモい歌声にじっくり聴き入る瞬間', weights: { asahi: 2, jeongwoo: 2, junkyu: 1 } },
+          { label: '一糸乱れぬダンスやキレのある動きに目を奪われる瞬間', weights: { doyoung: 2, jihoon: 1, jaehyuk: 1, junghwan: 1 } },
+        ],
+      },
+      {
+        q: 'Q2. 惹かれやすいキャラクター・タイプは？',
+        options: [
+          { label: 'クリエイティブで独自の感性・世界観を持っている人', weights: { asahi: 2, yoshi: 2, hyunsuk: 1 } },
+          { label: '周りを明るくしてくれて、頼りがいがある人', weights: { jihoon: 2, jaehyuk: 2, hyunsuk: 1 } },
+          { label: '天然・愛され系で癒やしのオーラがある人', weights: { junkyu: 2, junghwan: 2, haruto: 1 } },
+          { label: 'ストイックで表現力が高く、ステージで輝く人', weights: { doyoung: 2, jeongwoo: 2, haruto: 1 } },
+        ],
+      },
+      {
+        q: 'Q3. よく聴くTREASUREの楽曲の雰囲気は？',
+        options: [
+          { label: '「JIKJIN」「BONA BONA」「KING KONG」「SHOCK」のようなアッパー系', weights: { hyunsuk: 2, doyoung: 2, haruto: 1, jihoon: 1 } },
+          { label: '「MY TREASURE」「HELLO」「YELLOW」「EVERYTHING」のようなポジティブ系', weights: { jihoon: 2, jaehyuk: 2, junghwan: 2, junkyu: 1 } },
+          { label: '「ORANGE」「病 (Yamai)」「PARADISE」「DARARI」のようなエモ・グルーヴ系', weights: { asahi: 2, yoshi: 2, jeongwoo: 2 } },
+          { label: '「MOVE (T5)」「DANGER」「NA-LY-NA」のような洗練・ユニット系', weights: { junkyu: 1, doyoung: 1, yoshi: 1, haruto: 1, hyunsuk: 1 } },
+        ],
+      },
+      {
+        q: 'Q4. 推しのどんなところに一番ときめく？',
+        options: [
+          { label: 'ファッションやビジュアルのこだわり・センス', weights: { hyunsuk: 2, haruto: 2, yoshi: 1 } },
+          { label: '歌声の表現力や感情の乗せ方', weights: { jeongwoo: 2, junkyu: 2, asahi: 1, junghwan: 1 } },
+          { label: 'ふとした瞬間の優しさや努力が見える姿勢', weights: { jaehyuk: 2, jihoon: 2, doyoung: 1 } },
+          { label: '予想外の言葉や独特なマイペースさ', weights: { asahi: 2, junkyu: 1, haruto: 1, junghwan: 1 } },
+        ],
+      },
+    ];
+
+    // 推し曲診断用の質問定義（mood / sound / lang / unit に連動）
+    const SONG_QUIZ_QUESTIONS = [
+      {
+        q: 'Q1. 今、どんな気分（MOOD）の曲に浸りたい？',
+        options: [
+          { label: '⚡ テンションMAX！盛り上がりたい・熱くなりたい', mood: 'hype' },
+          { label: '☀️ 爽やか・ハッピー！前向きな気分になりたい', mood: 'fresh' },
+          { label: '🌙 エモい・切ない！心に響く余韻を味わいたい', mood: 'emo' },
+          { label: '🖤 クール・エッジィ！洗練されたカッコよさに浸りたい', mood: 'cool' },
+        ],
+      },
+      {
+        q: 'Q2. 重視したいサウンドの方向性は？',
+        options: [
+          { label: '🥁 重厚なビート＆力強いラップ・アタック感', sound: 'beat' },
+          { label: '🎤 伸びやかなボーカル＆メロディライン', sound: 'vocal' },
+          { label: '🌊 心地よいグルーヴ＆リズム感', sound: 'groove' },
+          { label: '✨ どれでもOK（今の気分に合う曲をセレクト）', sound: 'any' },
+        ],
+      },
+      {
+        q: 'Q3. 聴きたい言語バージョンは？',
+        options: [
+          { label: '🇰🇷 韓国語楽曲（KR）', lang: 'KR' },
+          { label: '🇯🇵 日本語楽曲・JPオリジナル（JP）', lang: 'JP' },
+          { label: '🌐 言語は問わない（KR / JP どちらでも）', lang: 'all' },
+        ],
+      },
+      {
+        q: 'Q4. グループ曲とユニット曲、どちらの気分？',
+        options: [
+          { label: '👥 ユニット曲を中心に探したい', unitPref: 'unit' },
+          { label: '💎 グループ曲・タイトル曲を中心に探したい', unitPref: 'group' },
+          { label: '🎧 こだわらない', unitPref: 'any' },
+        ],
+      },
+    ];
+
+    // 歴史＆ツアー歴データ
+    const LEADER_ERAS = [
+      {
+        generation: '初代リーダー体制',
+        leaders: 'チェ・ヒョンソク × ジフン',
+        period: 'デビュー期 〜 2024年',
+        description: 'デビューからの『THE FIRST STEP』シリーズ、『THE SECOND STEP』シリーズ、そして『REBOOT』期までグループを牽引したツインリーダー体制。世界ツアーや日本ドーム公演など大きな節目とともに歩みました。',
+      },
+      {
+        generation: '2代目リーダー体制',
+        leaders: 'アサヒ × ジュンギュ',
+        period: '2025年 〜',
+        description: '新たなフェーズへと進む中でスタートした体制。『PLEASURE』や『LOVE PULSE』など多彩な音楽性とライブパフォーマンスでファンと深い絆を築きました。',
+      },
+      {
+        generation: '3代目リーダー体制',
+        leaders: 'ハルト × ジェヒョク',
+        period: '2026年 〜',
+        description: '『NEW WAV』や『SHOCK』をはじめとする新たな波を生み出す時期を迎えた体制。音楽性・表現力のさらなる進化とともにTREASUREの現在地を切り拓いています。',
+      },
+    ];
+
+    // ツアー日程情報データ
+    const DEFAULT_TOUR_SCHEDULES = [
+      {
+        id: 'tour-new-wav-2026',
+        title: 'TREASURE THE STAGE 2026 NEW WAV : LIVE IN JAPAN / SEOUL',
+        period: '2026.06.19 〜 2026.09.06',
+        region: '韓国・日本',
+        dates: [
+          '2026.06.19(金)〜06.21(日) ソウル・KOREA UNIVERSITY HWAJEONG TIGER DOME',
+          '2026.07.08(水)〜09.06(日) 日本各地アリーナ／ホール公演',
+        ],
+        note: '『NEW WAV』期を彩るステージ公演。',
+      },
+      {
+        id: 'tour-pulse-on-2025-26',
+        title: '2025-26 TREASURE TOUR [PULSE ON] IN JAPAN',
+        period: '2025.10.25 〜 2026.02.11',
+        region: '日本',
+        dates: [
+          '2025.10.25(土)〜10.26(日) 京王アリーナTOKYO',
+          '2025.11.07(金)〜11.09(日) IG ARENA（愛知）',
+          '2025.11.14(金)〜11.16(日) マリンメッセ福岡 A館',
+          '2025.11.22(土)〜11.24(月・祝) / 2026.01.10(土)〜01.11(日) Kアリーナ横浜',
+          '2026.02.10(火)〜02.11(水) 京セラドーム大阪',
+        ],
+        note: '『LOVE PULSE』期を含む大型ジャパン・アリーナ＆ドームツアー。',
+      },
+      {
+        id: 'tour-special-moment-2025',
+        title: '2025 TREASURE FAN CONCERT [SPECIAL MOMENT] IN JAPAN',
+        period: '2025.04.23 〜 2025.05.18',
+        region: '日本',
+        dates: [
+          '2025.04.23(水)〜05.18(日) 兵庫・愛知・福岡・埼玉ほか全4都市10公演',
+        ],
+        note: '『PLEASURE』期に行われたファンコンサート。',
+      },
+      {
+        id: 'tour-wonderland-2024',
+        title: '2024 TREASURE FAN MEETING ~WONDERLAND~',
+        period: '2024.07.06 〜 2024.08.11',
+        region: '日本',
+        dates: [
+          '2024.07.06(土)〜08.11(日) 福岡・神奈川・広島・愛知ほか',
+        ],
+        note: 'トークやゲーム、ライブが楽しめるファンミーティングツアー。',
+      },
+      {
+        id: 'tour-reboot-2024',
+        title: '2024 TREASURE TOUR [REBOOT] IN JAPAN',
+        period: '2024.01.06 〜 2024.03.03',
+        region: '日本',
+        dates: [
+          '2024.01.06(土)〜03.03(日) 福岡・埼玉・愛知・大阪・福井・広島・神奈川',
+        ],
+        note: '2ndフルアルバム『REBOOT』を掲げたジャパンツアー。',
+      },
+      {
+        id: 'tour-hello-2022-23',
+        title: 'TREASURE JAPAN ARENA TOUR 2022-23 ~HELLO~ / KYOCERA DOME SPECIAL',
+        period: '2022.11.26 〜 2023.01.29',
+        region: '日本',
+        dates: [
+          '2022.11.26(土)〜2023.01.04(水) 北海道・福井・愛知・福岡・兵庫・東京・埼玉',
+          '2023.01.28(土)〜01.29(日) 京セラドーム大阪 SPECIAL',
+        ],
+        note: '初のアリーナツアーと京セラドーム大阪2DAYSスペシャル公演。',
+      },
+    ];
+
+    const HISTORY_TIMELINE = [
+      {
+        year: '2020',
+        title: '『THE FIRST STEP』シリーズでデビュー',
+        category: 'DEBUT & RELEASE',
+        detail: '8月に1st Single Album『THE FIRST STEP : CHAPTER ONE』でデビュー。「BOY」「I LOVE YOU」「MMM」と立て続けにリリースし、翌年1月の1st Studio Album『THE FIRST STEP : TREASURE EFFECT』へと繋げました。',
+      },
+      {
+        year: '2021',
+        title: '日本1stアルバムリリース＆グローバルな広がり',
+        category: 'JAPAN & GLOBAL',
+        detail: '3月に日本1stアルバム『THE FIRST STEP : TREASURE EFFECT (JP)』を発売。「BEAUTIFUL」をはじめ日本語楽曲でも存在感を示し、幅広いリスナーへ届けられました。',
+      },
+      {
+        year: '2022',
+        title: '『THE SECOND STEP』＆初のアリーナ・ドームツアー',
+        category: 'TOUR & RELEASE',
+        detail: '「JIKJIN」「DARARI」「HELLO」を収録した『THE SECOND STEP』シリーズを展開。日本でのアリーナツアーから京セラドーム大阪公演へとステップアップし、ライブアーティストとしての地位を確立しました。',
+      },
+      {
+        year: '2023 - 2024',
+        title: '『REBOOT』のヒットと『KING KONG』への進化',
+        category: 'ALBUM & SINGLE',
+        detail: '2nd Studio Album『REBOOT』で「BONA BONA」「B.O.M.B」、ユニット曲「MOVE (T5)」「G.O.A.T」など多彩な魅力を発揮。2024年は『REBOOT JP SPECIAL SELECTION』やデジタルシングル「KING KONG」でさらにスケールアップしました。',
+      },
+      {
+        year: '2025',
+        title: '『PLEASURE』＆『LOVE PULSE』で広がる表現世界',
+        category: 'RELEASE & SELECTION',
+        detail: '3月に『PLEASURE』、9月に3rd Mini Album『LOVE PULSE』（「PARADISE」「EVERYTHING」など）、11月には配信限定『TREASURE SPECIAL JP SELECTION [LOVE PULSE]』をリリース。温かさと洗練さを兼ね備えた楽曲群を披露しました。',
+      },
+      {
+        year: '2026',
+        title: '『NEW WAV』と『SHOCK』で切り拓く新章',
+        category: 'NEW WAVE',
+        detail: '『NEW WAV』での「IF I」「DANGER」「NA-LY-NA」「ZOOM ZOOM」や、11月の「SHOCK」へと続く力強い展開で、新たな波を起こし続けています。',
+      },
+    ];
+
+    // エピソード図鑑データ
+    const EPISODES = [
+      {
+        id: 'ep-boy-debut',
+        tag: 'DEBUT',
+        title: '鮮烈な群舞とビートで幕を開けた「BOY」',
+        album: 'THE FIRST STEP : CHAPTER ONE',
+        summary: 'デビュー曲「BOY」は、力強いサウンドと息の合ったパフォーマンスでTREASUREのアイデンティティを強く印象づけた一曲。後の『THE FIRST STEP : TREASURE EFFECT』や日本語版へと受け継がれています。',
+      },
+      {
+        id: 'ep-orange-yamai',
+        tag: 'SONGWRITING',
+        title: 'アサヒが紡ぐエモーショナルな世界観（「ORANGE」＆「病 (Yamai)」）',
+        album: 'THE FIRST STEP : CHAPTER THREE / THE SECOND STEP : CHAPTER TWO (JP)',
+        summary: '夕暮れの切なさを描いた「ORANGE」や、耽美で中毒性の高い日本オリジナル曲「病 (Yamai)」など、メンバー自身が手がける楽曲がTREASUREの音楽の深みを広げています。',
+      },
+      {
+        id: 'ep-darari-boom',
+        tag: 'VIRAL',
+        title: '世界中で愛されたR&Bグルーヴ「DARARI」',
+        album: 'THE SECOND STEP : CHAPTER ONE / TWO',
+        summary: '一度聴いたら口ずさみたくなるメロディとグルーヴで世界的なバイラルヒットを記録。オリジナル版だけでなく日本語版やROCK REMIX VER.など多彩なアレンジでも楽しまれています。',
+      },
+      {
+        id: 'ep-unit-chemistry',
+        tag: 'UNIT',
+        title: '多彩なケミストリーが光るユニット曲',
+        album: 'THE SECOND STEP : CHAPTER TWO / REBOOT / NEW WAV',
+        summary: 'ヒョンソク・ヨシ・ハルトによるラップユニット（「VOLKNO」「G.O.A.T」「NA-LY-NA」）、アサヒ×ハルトの「THANK YOU」、そして「MOVE (T5)」など、少人数ならではの濃密な表現力が魅力です。',
+      },
+      {
+        id: 'ep-reboot-paradise',
+        tag: 'EVOLUTION',
+        title: '『REBOOT』から『PLEASURE』『LOVE PULSE』へ続く進化',
+        album: 'REBOOT / PLEASURE / LOVE PULSE',
+        summary: 'マーチングドラムが印象的な「BONA BONA」や「B.O.M.B」を経て、温かな「YELLOW」、エモーショナルな「PARADISE」や「EVERYTHING」まで、時代ごとに異なる輝きを見せています。',
+      },
+      {
+        id: 'ep-new-wav-shock',
+        tag: '2026',
+        title: '躍動する「NEW WAV」と衝撃の「SHOCK」',
+        album: 'NEW WAV / SHOCK',
+        summary: 'エッジィな「DANGER」や疾走感あふれる「ZOOM ZOOM」を収録した『NEW WAV』から、鋭いビートが際立つ「SHOCK」まで、攻めの姿勢を貫く楽曲群がラインナップされています。',
+      },
+    ];
+
+    // =========================================================================
+    // 2. アプリ状態管理＆永続化
+    // =========================================================================
+
+    const STORAGE_KEY = 'treasure_fan_hub_state_v2';
+
+    function loadInitialState() {
+      const defaults = {
+        activeTab: 'songs', // 'songs' | 'oshi' | 'profile' | 'history' | 'episodes'
+        songFilter: 'all', // 'all' | 'unit' | 'album'
+        selectedAlbumId: DEFAULT_ALBUMS[0].id,
+        songSearch: '',
+        songLang: 'all', // 'all' | 'KR' | 'JP'
+        customSongs: [], // 「＋」ボタンで追加された楽曲
+        customAlbums: [], // 「＋」ボタンで追加された新規アルバム・作品
+        showAddSongModal: false,
+        customTours: [], // 「＋」ボタンで追加されたツアー日程
+        showAddTourModal: false,
+        oshiMode: 'member', // 'member' | 'song'
+        oshiAnswers: {}, // { [questionIndex]: optionIndex }
+        oshiSubmitted: false,
+        songQuizAnswers: {}, // { [questionIndex]: optionIndex }
+        songQuizSubmitted: false,
+        savedDiagnoses: [], // 保存された診断結果リスト
+        memberPhotoLinks: {}, // { [memberId]: customUrl }
+        editingMemberId: null,
+        episodeTag: 'ALL',
+        episodeSearch: '',
+        darkMode: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches,
+      };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaults,
+          ...parsed,
+          customSongs: Array.isArray(parsed.customSongs) ? parsed.customSongs : [],
+          customAlbums: Array.isArray(parsed.customAlbums) ? parsed.customAlbums : [],
+          customTours: Array.isArray(parsed.customTours) ? parsed.customTours : [],
+          savedDiagnoses: Array.isArray(parsed.savedDiagnoses) ? parsed.savedDiagnoses : [],
+          memberPhotoLinks: parsed.memberPhotoLinks && typeof parsed.memberPhotoLinks === 'object'
+            ? parsed.memberPhotoLinks
+            : {},
+          selectedAlbumId: [...DEFAULT_ALBUMS, ...(Array.isArray(parsed.customAlbums) ? parsed.customAlbums : [])].some(
+            (a) => a.id === parsed.selectedAlbumId
+          )
+            ? parsed.selectedAlbumId
+            : defaults.selectedAlbumId,
+        };
+      } catch (err) {
+        console.warn('状態の読み込みに失敗しました:', err);
+        return defaults;
+      }
+    }
+
+    const state = loadInitialState();
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('状態の保存に失敗しました:', err);
+      }
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      if (state.darkMode) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    }
+
+    // =========================================================================
+    // 3. ユーティリティ・フィルタリング・URL検証・トースト通知
+    // =========================================================================
+
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isSafeHttpUrl(url) {
+      if (!url || typeof url !== 'string') return false;
+      try {
+        const parsed = new URL(url.trim());
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function normalizeSafeUrl(url, fallback = '') {
+      if (isSafeHttpUrl(url)) return url.trim();
+      return fallback;
+    }
+
+    function getMemberPhotoUrl(member) {
+      if (!member) return '';
+      const custom = state.memberPhotoLinks && state.memberPhotoLinks[member.id];
+      if (custom && isSafeHttpUrl(custom)) {
+        return custom.trim();
+      }
+      return member.officialProfileUrl || member.photoUrl || '';
+    }
+
+    function filterSongsList(list) {
+      if (!Array.isArray(list)) return [];
+      const q = (state.songSearch || '').trim().toLowerCase();
+      return list.filter((song) => {
+        if (state.songLang && state.songLang !== 'all' && song.lang !== state.songLang) {
+          return false;
+        }
+        if (!q) return true;
+        const haystack = `${song.title || ''} ${song.albumTitle || ''} ${song.unitMembers || ''} ${song.note || ''} ${song.lang || ''}`.toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const colorMap = {
+        info: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border border-slate-700/20',
+        success: 'bg-treasure-600 text-white border border-treasure-500/30',
+        warn: 'bg-amber-600 text-white border border-amber-500/30',
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold shadow-lg ${colorMap[type] || colorMap.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          () => showToast('診断結果をクリップボードにコピーしました！', 'success'),
+          () => fallbackCopyText(text)
+        );
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (ok) {
+          showToast('診断結果をクリップボードにコピーしました！', 'success');
+        } else {
+          showToast('コピーに失敗しました', 'warn');
+        }
+      } catch (_) {
+        showToast('コピーに失敗しました', 'warn');
+      }
+    }
+
+    function shareDiagnosisText(title, shareText) {
+      if (navigator.share && typeof navigator.share === 'function') {
+        navigator
+          .share({
+            title,
+            text: shareText,
+          })
+          .then(() => showToast('診断結果を共有しました！', 'success'))
+          .catch((err) => {
+            if (err && err.name !== 'AbortError') {
+              copyTextToClipboard(shareText);
+            }
+          });
+      } else {
+        copyTextToClipboard(shareText);
+      }
+    }
+
+    function getAllAlbums() {
+      return [...DEFAULT_ALBUMS, ...(state.customAlbums || [])];
+    }
+
+    function getAllTourSchedules() {
+      return [...(state.customTours || []), ...DEFAULT_TOUR_SCHEDULES];
+    }
+
+    function getAllSongs() {
+      const list = [];
+      getAllAlbums().forEach((album) => {
+        (album.songs || []).forEach((song, idx) => {
+          list.push({
+            ...song,
+            albumId: album.id,
+            albumTitle: album.title,
+            albumYear: album.year,
+            albumType: album.type,
+            id: song.id || `${album.id}_${idx}_${song.title}`,
+          });
+        });
+      });
+      (state.customSongs || []).forEach((song, idx) => {
+        list.push({
+          ...song,
+          albumId: song.albumId || 'custom_added',
+          albumTitle: song.albumTitle || '追加楽曲',
+          albumYear: song.albumYear || 'NEW',
+          albumType: song.albumType || 'Added Song',
+          isCustom: true,
+          id: song.id || `custom_song_${idx}_${song.title}`,
+        });
+      });
+      return list;
+    }
+
+    // =========================================================================
+    // 4. 各タブ描画関数
+    // =========================================================================
+
+    function renderAddSongModal(allAlbums) {
+      if (!state.showAddSongModal) return '';
+      return `
+        <div class="rounded-3xl bg-treasure-50/90 dark:bg-slate-900 border-2 border-treasure-400 dark:border-treasure-600 p-6 shadow-md space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-treasure-600 text-white">NEW RELEASE / SONG</span>
+              <h3 class="text-lg font-black mt-1">新しい曲・アルバムを追加</h3>
+            </div>
+            <button type="button" id="close-add-song-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">
+              ✕ 閉じる
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div>
+              <label for="new-song-title" class="block text-xs font-bold mb-1">曲名（必須）</label>
+              <input id="new-song-title" type="text" placeholder="例：NEW SINGLE TITLE" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+
+            <div>
+              <label for="new-song-album-select" class="block text-xs font-bold mb-1">収録アルバム・作品</label>
+              <select id="new-song-album-select" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                ${allAlbums.map((al) => `<option value="${escapeHtml(al.id)}">${escapeHtml(al.title)}（${escapeHtml(al.year)}）</option>`).join('')}
+                <option value="__NEW_ALBUM__">＋ 新しいアルバム／作品名を作成</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="new-song-custom-album" class="block text-xs font-bold mb-1">新規アルバム名（上記で「＋ 新しいアルバム」選択時）</label>
+              <input id="new-song-custom-album" type="text" placeholder="例：NEXT CHAPTER" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+
+            <div>
+              <label for="new-song-lang" class="block text-xs font-bold mb-1">言語</label>
+              <select id="new-song-lang" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <option value="KR">KR（韓国語）</option>
+                <option value="JP">JP（日本語）</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="new-song-mood" class="block text-xs font-bold mb-1">ムード</label>
+              <select id="new-song-mood" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <option value="hype">hype（盛り上がり・アッパー）</option>
+                <option value="fresh">fresh（爽やか・ポジティブ）</option>
+                <option value="emo">emo（エモい・切ない）</option>
+                <option value="cool">cool（クール・エッジィ）</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="new-song-mv" class="block text-xs font-bold mb-1">MV・映像URL（任意）</label>
+              <input id="new-song-mv" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="new-song-note" class="block text-xs font-bold mb-1">曲メモ・紹介文</label>
+              <input id="new-song-note" type="text" placeholder="例：新曲のポイントや聴きどころ" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+            <div class="flex flex-wrap items-end gap-4 pb-1">
+              <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input id="new-song-is-unit" type="checkbox" class="rounded" />
+                <span>👥 ユニット曲</span>
+              </label>
+              <input id="new-song-unit-members" type="text" placeholder="ユニットメンバー（例：アサヒ × ジュンギュ）" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" id="save-new-song-btn" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-treasure-600 hover:bg-treasure-700 text-white shadow">
+              ＋ 曲一覧に追加して保存
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSongsTab() {
+      const allAlbums = getAllAlbums();
+      const allSongs = getAllSongs();
+      const isUnitOnly = state.songFilter === 'unit';
+      const isAlbumMode = state.songFilter === 'album';
+      const unitCount = allSongs.filter((s) => s.isUnit).length;
+
+      const addButtonHtml = `
+        <button
+          type="button"
+          id="open-add-song-btn"
+          aria-label="新しい曲を追加"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
+        >
+          <span class="text-sm leading-none">＋</span>
+          <span>曲を追加</span>
+        </button>
+      `;
+
+      const searchControlsHtml = `
+        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="song-search-input"
+              value="${escapeHtml(state.songSearch)}"
+              placeholder="曲名・メンバー・キーワードで検索（例：DARARI、ユニット、アサヒ、SHOCK）"
+              class="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-treasure-500 transition"
+            />
+            ${
+              state.songSearch
+                ? `<button type="button" id="clear-song-search" aria-label="検索をクリア" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">✕</button>`
+                : ''
+            }
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${['all', 'KR', 'JP']
+              .map((l) => {
+                const active = state.songLang === l;
+                const label = l === 'all' ? '言語：すべて' : l;
+                return `
+                  <button
+                    type="button"
+                    data-song-lang="${l}"
+                    class="px-3 py-2 rounded-xl text-xs font-bold border transition ${
+                      active
+                        ? 'bg-treasure-50 dark:bg-treasure-950/60 text-treasure-700 dark:text-treasure-300 border-treasure-400 dark:border-treasure-600'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-treasure-300'
+                    }"
+                  >
+                    ${label}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+
+      if (isAlbumMode) {
+        const selectedAlbum = allAlbums.find((a) => a.id === state.selectedAlbumId) || allAlbums[0];
+        const rawAlbumSongs = (selectedAlbum.songs || []).map((s, idx) => ({
+          ...s,
+          albumTitle: selectedAlbum.title,
+          albumYear: selectedAlbum.year,
+          albumType: selectedAlbum.type,
+          id: s.id || `${selectedAlbum.id}_${idx}_${s.title}`,
+        }));
+        const albumSongs = filterSongsList(rawAlbumSongs);
+
+        return `
+          <div class="space-y-6">
+            <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300 mb-2">
+                    DISCOGRAPHY BY ALBUM
+                  </span>
+                  <h2 class="text-xl sm:text-2xl font-black">曲一覧＆アルバム別（BOY 〜 SHOCK）</h2>
+                  <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                    作品を選ぶと収録曲がすべて表示されます。「＋ 曲を追加」から新曲やアルバムも追加できます。
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${addButtonHtml}
+                  <button type="button" data-song-filter="all" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    全曲一覧（${allSongs.length}）
+                  </button>
+                  <button type="button" data-song-filter="unit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    👥 ユニット曲（${unitCount}）
+                  </button>
+                  <button type="button" data-song-filter="album" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-treasure-600 text-white shadow-sm">
+                    💿 アルバム別
+                  </button>
+                </div>
+              </div>
+
+              <div id="album-scroll-bar" class="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                ${allAlbums.map((album) => {
+                  const active = album.id === selectedAlbum.id;
+                  return `
+                    <button
+                      type="button"
+                      data-select-album="${escapeHtml(album.id)}"
+                      class="shrink-0 px-4 py-2.5 rounded-2xl text-left border transition ${
+                        active
+                          ? 'bg-treasure-600 text-white border-treasure-600 shadow-sm'
+                          : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-treasure-400'
+                      }"
+                    >
+                      <div class="text-[11px] font-bold opacity-80">${escapeHtml(album.year)} ・ ${escapeHtml(album.type)}</div>
+                      <div class="text-xs sm:text-sm font-black mt-0.5">${escapeHtml(album.title)}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${searchControlsHtml}
+            </div>
+
+            ${renderAddSongModal(allAlbums)}
+
+            <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div>
+                  <div class="text-xs font-bold text-treasure-600 dark:text-treasure-400">
+                    ${escapeHtml(selectedAlbum.year)} ・ ${escapeHtml(selectedAlbum.type)}
+                  </div>
+                  <h3 class="text-xl font-black mt-0.5">${escapeHtml(selectedAlbum.title)}</h3>
+                </div>
+                <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto">
+                  表示中 ${albumSongs.length} / ${rawAlbumSongs.length} 曲
+                </span>
+              </div>
+
+              ${
+                albumSongs.length > 0
+                  ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      ${albumSongs.map((song) => renderSongCard(song, false)).join('')}
+                    </div>`
+                  : `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                      条件に一致する収録曲が見つかりませんでした。検索条件を変更してみてください。
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      const baseList = isUnitOnly ? allSongs.filter((s) => s.isUnit) : allSongs;
+      const filtered = filterSongsList(baseList);
+
+      return `
+        <div class="space-y-6">
+          <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300 mb-2">
+                  DISCOGRAPHY
+                </span>
+                <h2 class="text-xl sm:text-2xl font-black">
+                  ${isUnitOnly ? 'ユニット曲一覧' : '曲一覧＆アルバム別（BOY 〜 SHOCK）'}
+                </h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  ${isUnitOnly
+                    ? 'TREASUREのユニット楽曲をまとめて表示しています。'
+                    : '「BOY」から「SHOCK」までの楽曲とMV・映像リンクを掲載しています。「＋ 曲を追加」で新曲も追加可能です。'}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${addButtonHtml}
+                <button
+                  type="button"
+                  data-song-filter="all"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                    !isUnitOnly
+                      ? 'bg-treasure-600 text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }"
+                >
+                  全曲一覧（${allSongs.length}）
+                </button>
+                <button
+                  type="button"
+                  data-song-filter="unit"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                    isUnitOnly
+                      ? 'bg-treasure-600 text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }"
+                >
+                  👥 ユニット曲（${unitCount}）
+                </button>
+                <button
+                  type="button"
+                  data-song-filter="album"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+                >
+                  💿 アルバム別
+                </button>
+              </div>
+            </div>
+
+            ${searchControlsHtml}
+          </div>
+
+          ${renderAddSongModal(allAlbums)}
+
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 px-1">
+            <span>表示件数：${filtered.length} 曲</span>
+            ${
+              state.songSearch || state.songLang !== 'all'
+                ? `<button type="button" id="reset-all-song-filters" class="text-treasure-600 dark:text-treasure-400 hover:underline">フィルターをリセット</button>`
+                : ''
+            }
+          </div>
+
+          ${
+            filtered.length > 0
+              ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  ${filtered.map((song) => renderSongCard(song, true)).join('')}
+                </div>`
+              : `<div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
+                  <p class="font-bold text-slate-700 dark:text-slate-200">該当する楽曲が見つかりませんでした</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">別のキーワードや言語フィルターをお試しください。</p>
+                </div>`
+          }
+        </div>
+      `;
+    }
+
+    function renderSongCard(song, showReleaseInfo = true) {
+      const langBadge = song.lang === 'JP'
+        ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">JP</span>'
+        : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">KR</span>';
+
+      const unitBadge = song.isUnit
+        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">👥 UNIT</span>`
+        : '';
+
+      const cdBadge = song.cdOnly
+        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">CD限定</span>`
+        : '';
+
+      const metaLine = showReleaseInfo
+        ? `<div class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(song.albumTitle)}</div>`
+        : '';
+
+      const unitLine = song.unitMembers
+        ? `<div class="text-xs font-semibold text-amber-700 dark:text-amber-300 mt-1">メンバー：${escapeHtml(song.unitMembers)}</div>`
+        : '';
+
+      const safeMv = normalizeSafeUrl(song.mv);
+      let linkAction = '';
+      if (safeMv) {
+        linkAction = `
+          <a
+            href="${escapeHtml(safeMv)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-treasure-600 hover:bg-treasure-700 text-white transition shadow-sm"
+          >
+            <span>▶ 動画を見る</span>
+            <span>↗</span>
+          </a>
+        `;
+      } else {
+        linkAction = `
+          <span class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+            ${song.cdOnly ? 'CD限定収録（動画リンクなし）' : '動画リンクなし'}
+          </span>
+        `;
+      }
+
+      return `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-treasure-300 dark:hover:border-treasure-700 transition">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-base sm:text-lg font-black leading-snug">${escapeHtml(song.title)}</h4>
+              <div class="flex items-center gap-1 shrink-0">
+                ${langBadge}
+                ${unitBadge}
+                ${cdBadge}
+              </div>
+            </div>
+            ${metaLine}
+            ${unitLine}
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed">${escapeHtml(song.note)}</p>
+          </div>
+          <div class="flex items-center justify-end pt-1">
+            ${linkAction}
+          </div>
+        </div>
+      `;
+    }
+
+    function calculateOshiResult() {
+      const scores = {};
+      OSHI_MEMBERS.forEach((m) => {
+        scores[m.id] = 0;
+      });
+
+      OSHI_QUESTIONS.forEach((q, qIdx) => {
+        const pickedOptIdx = state.oshiAnswers[qIdx];
+        if (pickedOptIdx !== undefined && q.options[pickedOptIdx]) {
+          const weights = q.options[pickedOptIdx].weights || {};
+          Object.entries(weights).forEach(([memberId, pts]) => {
+            scores[memberId] = (scores[memberId] || 0) + pts;
+          });
+        }
+      });
+
+      const ranked = [...OSHI_MEMBERS].sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));
+      return {
+        top: ranked[0],
+        runnersUp: ranked.slice(1, 3),
+        scores,
+      };
+    }
+
+    function calculateSongDiagnosis() {
+      const allSongs = getAllSongs();
+      const moodOpt = SONG_QUIZ_QUESTIONS[0].options[state.songQuizAnswers[0]];
+      const soundOpt = SONG_QUIZ_QUESTIONS[1].options[state.songQuizAnswers[1]];
+      const langOpt = SONG_QUIZ_QUESTIONS[2].options[state.songQuizAnswers[2]];
+      const unitOpt = SONG_QUIZ_QUESTIONS[3].options[state.songQuizAnswers[3]];
+
+      const targetMood = moodOpt ? moodOpt.mood : null;
+      const targetSound = soundOpt && soundOpt.sound !== 'any' ? soundOpt.sound : null;
+      const targetLang = langOpt && langOpt.lang !== 'all' ? langOpt.lang : null;
+      const targetUnit = unitOpt ? unitOpt.unitPref : 'any';
+
+      const scored = allSongs.map((song, idx) => {
+        let score = 0;
+        if (targetMood && song.mood === targetMood) score += 4;
+        if (targetSound && song.sound === targetSound) score += 3;
+        if (targetLang && song.lang === targetLang) score += 3;
+        if (targetUnit === 'unit' && song.isUnit) score += 3;
+        if (targetUnit === 'group' && !song.isUnit) score += 1;
+        if (song.mv) score += 0.5;
+        return { song, score, idx };
+      });
+
+      scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+      const topPick = scored[0] ? scored[0].song : allSongs[0];
+      const recommendations = scored.slice(1, 5).map((item) => item.song);
+
+      return { topPick, recommendations };
+    }
+
+    function renderOshiMemberMode() {
+      const answeredCount = Object.keys(state.oshiAnswers).length;
+      const allAnswered = answeredCount === OSHI_QUESTIONS.length;
+      const showResult = state.oshiSubmitted && allAnswered;
+
+      let resultBlock = '';
+      if (showResult) {
+        const { top, runnersUp } = calculateOshiResult();
+        const shareSummary = `【TREASURE 推しメン診断】私の推しメンは「${top.name}」でした！相性：${top.vibe}／おすすめ曲：${top.song}`;
+        resultBlock = `
+          <div class="rounded-3xl bg-gradient-to-br from-treasure-600 via-treasure-700 to-treasure-950 text-white p-6 sm:p-8 shadow-lg space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-white/15 text-treasure-100 mb-2">
+                  OSHI MEMBER RESULT
+                </span>
+                <h3 class="text-2xl sm:text-3xl font-black">${escapeHtml(top.name)}</h3>
+                <p class="text-xs sm:text-sm text-treasure-100 font-semibold mt-1">${escapeHtml(top.role)}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-save-diagnosis="member"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white transition shadow"
+                >
+                  💾 結果を保存
+                </button>
+                <button
+                  type="button"
+                  data-share-diagnosis="member"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 text-white transition"
+                >
+                  📤 共有・コピー
+                </button>
+                <button
+                  type="button"
+                  id="retake-oshi-btn"
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-treasure-900 hover:bg-treasure-50 transition shadow"
+                >
+                  ↻ もう一度診断する
+                </button>
+              </div>
+            </div>
+
+            <p class="text-sm sm:text-base text-white/95 leading-relaxed bg-white/10 rounded-2xl p-4">
+              ${escapeHtml(top.summary)}
+            </p>
+            <div class="hidden" data-share-text-member="${escapeHtml(shareSummary)}"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="rounded-2xl bg-white/10 p-4">
+                <div class="text-xs font-bold text-treasure-200">相性ポイント・ムード</div>
+                <div class="text-sm font-bold mt-1">${escapeHtml(top.vibe)}</div>
+              </div>
+              <div class="rounded-2xl bg-white/10 p-4">
+                <div class="text-xs font-bold text-treasure-200">おすすめチェック楽曲</div>
+                <div class="text-sm font-bold mt-1">${escapeHtml(top.song)}</div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-white/15">
+              <div class="text-xs font-bold text-treasure-200 mb-2.5">こちらも相性が近いメンバー</div>
+              <div class="flex flex-wrap gap-2">
+                ${runnersUp
+                  .map(
+                    (m) => `
+                  <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/15 text-white">
+                    ${escapeHtml(m.name.split('（')[0])}
+                  </span>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+            <div class="text-sm font-bold text-slate-600 dark:text-slate-300">
+              推しメン診断（全${OSHI_QUESTIONS.length}問）
+            </div>
+            <div class="text-xs font-bold px-3.5 py-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 self-start sm:self-auto">
+              回答状況：${answeredCount} / ${OSHI_QUESTIONS.length} 問
+            </div>
+          </div>
+
+          ${resultBlock}
+
+          <div class="space-y-4">
+            ${OSHI_QUESTIONS.map((item, qIdx) => {
+              const selectedOpt = state.oshiAnswers[qIdx];
+              return `
+                <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+                  <h3 class="text-base sm:text-lg font-black">${escapeHtml(item.q)}</h3>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    ${item.options
+                      .map((opt, optIdx) => {
+                        const isPicked = selectedOpt === optIdx;
+                        return `
+                          <button
+                            type="button"
+                            data-oshi-q="${qIdx}"
+                            data-oshi-opt="${optIdx}"
+                            class="text-left p-4 rounded-2xl border text-sm font-bold transition ${
+                              isPicked
+                                ? 'bg-treasure-600 text-white border-treasure-600 shadow-sm'
+                                : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-treasure-400'
+                            }"
+                          >
+                            ${escapeHtml(opt.label)}
+                          </button>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              id="reset-oshi-btn"
+              class="w-full sm:w-auto px-5 py-3 rounded-2xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+            >
+              回答をリセット
+            </button>
+            <button
+              type="button"
+              id="submit-oshi-btn"
+              class="w-full sm:w-auto px-6 py-3 rounded-2xl text-sm font-black bg-treasure-600 hover:bg-treasure-700 text-white shadow transition"
+            >
+              推しメン診断結果を見る ✨
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOshiSongMode() {
+      const answeredCount = Object.keys(state.songQuizAnswers).length;
+      const allAnswered = answeredCount === SONG_QUIZ_QUESTIONS.length;
+      const showResult = state.songQuizSubmitted && allAnswered;
+
+      let resultBlock = '';
+      if (showResult) {
+        const { topPick, recommendations } = calculateSongDiagnosis();
+        const safeTopMv = normalizeSafeUrl(topPick.mv);
+        const shareSongText = `【TREASURE 推し曲診断】今の気分にぴったりの推し曲は「${topPick.title}」（${topPick.albumTitle}・${topPick.lang}）でした！`;
+        resultBlock = `
+          <div class="rounded-3xl bg-gradient-to-br from-treasure-600 via-treasure-700 to-treasure-950 text-white p-6 sm:p-8 shadow-lg space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-white/15 text-treasure-100 mb-2">
+                  BEST SONG PICK
+                </span>
+                <h3 class="text-2xl sm:text-3xl font-black">${escapeHtml(topPick.title)}</h3>
+                <p class="text-xs sm:text-sm text-treasure-100 font-semibold mt-1">
+                  収録：${escapeHtml(topPick.albumTitle)}（${escapeHtml(topPick.albumYear)}） ・ ${escapeHtml(topPick.lang)}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-save-diagnosis="song"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white transition shadow"
+                >
+                  💾 結果を保存
+                </button>
+                <button
+                  type="button"
+                  data-share-diagnosis="song"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 text-white transition"
+                >
+                  📤 共有・コピー
+                </button>
+                <button
+                  type="button"
+                  id="retake-song-quiz-btn"
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-treasure-900 hover:bg-treasure-50 transition shadow"
+                >
+                  ↻ もう一度診断する
+                </button>
+              </div>
+            </div>
+
+            <p class="text-sm sm:text-base text-white/95 leading-relaxed bg-white/10 rounded-2xl p-4">
+              ${escapeHtml(topPick.note)}
+            </p>
+            <div class="hidden" data-share-text-song="${escapeHtml(shareSongText)}"></div>
+
+            ${
+              safeTopMv
+                ? `<div>
+                    <a
+                      href="${escapeHtml(safeTopMv)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-white text-treasure-900 hover:bg-treasure-50 transition shadow"
+                    >
+                      <span>▶ 「${escapeHtml(topPick.title)}」の動画を見る</span>
+                      <span>↗</span>
+                    </a>
+                  </div>`
+                : ''
+            }
+
+            ${
+              recommendations.length > 0
+                ? `<div class="pt-3 border-t border-white/15 space-y-2.5">
+                    <div class="text-xs font-bold text-treasure-200">あわせて聴きたいおすすめ楽曲</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      ${recommendations
+                        .map((rec) => {
+                          const recMv = normalizeSafeUrl(rec.mv);
+                          return `
+                            <div class="rounded-2xl bg-white/10 p-3.5 flex items-center justify-between gap-2">
+                              <div class="min-w-0">
+                                <div class="text-sm font-black truncate">${escapeHtml(rec.title)}</div>
+                                <div class="text-[11px] text-treasure-100 truncate">${escapeHtml(rec.albumTitle)} ・ ${escapeHtml(rec.lang)}</div>
+                              </div>
+                              ${
+                                recMv
+                                  ? `<a href="${escapeHtml(recMv)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/20 hover:bg-white/30 text-white transition">▶ 再生</a>`
+                                  : ''
+                              }
+                            </div>
+                          `;
+                        })
+                        .join('')}
+                    </div>
+                  </div>`
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+            <div class="text-sm font-bold text-slate-600 dark:text-slate-300">
+              推し曲診断（全${SONG_QUIZ_QUESTIONS.length}問）
+            </div>
+            <div class="text-xs font-bold px-3.5 py-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 self-start sm:self-auto">
+              回答状況：${answeredCount} / ${SONG_QUIZ_QUESTIONS.length} 問
+            </div>
+          </div>
+
+          ${resultBlock}
+
+          <div class="space-y-4">
+            ${SONG_QUIZ_QUESTIONS.map((item, qIdx) => {
+              const selectedOpt = state.songQuizAnswers[qIdx];
+              return `
+                <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+                  <h3 class="text-base sm:text-lg font-black">${escapeHtml(item.q)}</h3>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    ${item.options
+                      .map((opt, optIdx) => {
+                        const isPicked = selectedOpt === optIdx;
+                        return `
+                          <button
+                            type="button"
+                            data-song-q="${qIdx}"
+                            data-song-opt="${optIdx}"
+                            class="text-left p-4 rounded-2xl border text-sm font-bold transition ${
+                              isPicked
+                                ? 'bg-treasure-600 text-white border-treasure-600 shadow-sm'
+                                : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-treasure-400'
+                            }"
+                          >
+                            ${escapeHtml(opt.label)}
+                          </button>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              id="reset-song-quiz-btn"
+              class="w-full sm:w-auto px-5 py-3 rounded-2xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+            >
+              回答をリセット
+            </button>
+            <button
+              type="button"
+              id="submit-song-quiz-btn"
+              class="w-full sm:w-auto px-6 py-3 rounded-2xl text-sm font-black bg-treasure-600 hover:bg-treasure-700 text-white shadow transition"
+            >
+              推し曲診断結果を見る 🎵
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSavedDiagnosesSection() {
+      const list = state.savedDiagnoses || [];
+      return `
+        <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span class="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300">
+                SAVED RESULTS (${list.length})
+              </span>
+              <h3 class="text-lg font-black mt-1">保存した診断結果・共有リスト</h3>
+            </div>
+            ${
+              list.length > 0
+                ? `<button type="button" id="clear-saved-diagnoses-btn" class="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline self-start sm:self-auto">
+                    すべて削除
+                  </button>`
+                : ''
+            }
+          </div>
+
+          ${
+            list.length > 0
+              ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  ${list
+                    .map(
+                      (item) => `
+                    <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 flex flex-col justify-between gap-3">
+                      <div>
+                        <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400">
+                          <span>${item.type === 'song' ? '🎵 推し曲診断' : '💎 推しメン診断'}</span>
+                          <span>${escapeHtml(item.savedAt || '')}</span>
+                        </div>
+                        <div class="text-base font-black text-slate-900 dark:text-white mt-1">${escapeHtml(item.headline)}</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${escapeHtml(item.shareText)}</p>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 pt-1">
+                        <button
+                          type="button"
+                          data-share-saved="${escapeHtml(item.id)}"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-treasure-600 hover:bg-treasure-700 text-white transition"
+                        >
+                          📤 共有・コピー
+                        </button>
+                        <button
+                          type="button"
+                          data-delete-saved="${escapeHtml(item.id)}"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
+                        >
+                          削除
+                        </button>
+                      </div>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>`
+              : `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-6 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  まだ保存された診断結果はありません。診断結果の「💾 結果を保存」からいつでも残せます。
+                </div>`
+          }
+        </section>
+      `;
+    }
+
+    function renderOshiTab() {
+      const isSongMode = state.oshiMode === 'song';
+
+      return `
+        <div class="space-y-6">
+          <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300 mb-2">
+                  OSHI DIAGNOSIS STUDIO
+                </span>
+                <h2 class="text-xl sm:text-2xl font-black">TREASURE 推し診断</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  ${
+                    isSongMode
+                      ? '気分やサウンド・言語の好みに合わせて、ぴったりの推し曲を診断します。'
+                      : '質問に答えて、今のあなたの気分や好みにマッチする推しメンを診断します。'
+                  }
+                </p>
+              </div>
+
+              <div class="inline-flex p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 self-start md:self-auto shrink-0">
+                <button
+                  type="button"
+                  data-oshi-mode="member"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition ${
+                    !isSongMode
+                      ? 'bg-treasure-600 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }"
+                >
+                  💎 推しメン診断
+                </button>
+                <button
+                  type="button"
+                  data-oshi-mode="song"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition ${
+                    isSongMode
+                      ? 'bg-treasure-600 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }"
+                >
+                  🎵 推し曲診断
+                </button>
+              </div>
+            </div>
+          </div>
+
+          ${isSongMode ? renderOshiSongMode() : renderOshiMemberMode()}
+          ${renderSavedDiagnosesSection()}
+        </div>
+      `;
+    }
+
+    function renderAddTourModal() {
+      if (!state.showAddTourModal) return '';
+      return `
+        <div class="rounded-3xl bg-treasure-50/90 dark:bg-slate-900 border-2 border-treasure-400 dark:border-treasure-600 p-6 shadow-md space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-treasure-600 text-white">NEW TOUR SCHEDULE</span>
+              <h3 class="text-lg font-black mt-1">新しいツアー日程を追加</h3>
+            </div>
+            <button type="button" id="close-add-tour-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">
+              ✕ 閉じる
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="sm:col-span-2">
+              <label for="new-tour-title" class="block text-xs font-bold mb-1">ツアー名・公演名（必須）</label>
+              <input id="new-tour-title" type="text" placeholder="例：2027 TREASURE TOUR IN JAPAN" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+            <div>
+              <label for="new-tour-region" class="block text-xs font-bold mb-1">開催エリア</label>
+              <input id="new-tour-region" type="text" placeholder="例：日本・韓国" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+            <div>
+              <label for="new-tour-period" class="block text-xs font-bold mb-1">開催期間</label>
+              <input id="new-tour-period" type="text" placeholder="例：2027.04.01 〜 2027.06.30" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="new-tour-dates" class="block text-xs font-bold mb-1">日程・会場リスト（改行または「／」で複数入力可）</label>
+              <input id="new-tour-dates" type="text" placeholder="例：2027.04.10(土) Kアリーナ横浜 ／ 2027.04.11(日) Kアリーナ横浜" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+          </div>
+
+          <div>
+            <label for="new-tour-note" class="block text-xs font-bold mb-1">メモ・補足</label>
+            <input id="new-tour-note" type="text" placeholder="例：追加公演やチケット情報メモなど" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" id="save-new-tour-btn" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-treasure-600 hover:bg-treasure-700 text-white shadow">
+              ＋ ツアー日程に追加して保存
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistoryTab() {
+      const tours = getAllTourSchedules();
+      return `
+        <div class="space-y-8">
+          <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300 mb-2">
+                HISTORY, TOUR SCHEDULE &amp; LEADERSHIP
+              </span>
+              <h2 class="text-xl sm:text-2xl font-black">TREASURE 歴史＆ツアー歴・日程</h2>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                歴代ツアー日程、リーダー体制（初代・2代目アサヒ×ジュンギュ・3代目ハルト×ジェヒョク）、活動の歩みをまとめています。
+              </p>
+            </div>
+            <button
+              type="button"
+              id="open-add-tour-btn"
+              aria-label="ツアー日程を追加"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition self-start sm:self-auto shrink-0"
+            >
+              <span class="text-sm leading-none">＋</span>
+              <span>ツアー日程を追加</span>
+            </button>
+          </div>
+
+          ${renderAddTourModal()}
+
+          <section class="space-y-4">
+            <h3 class="text-lg font-black px-1">ツアー＆公演日程情報（${tours.length}件）</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${tours
+                .map(
+                  (tour) => `
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-3">
+                  <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300">
+                        ${escapeHtml(tour.region || 'TOUR')}
+                      </span>
+                      <span class="text-xs font-bold text-slate-500 dark:text-slate-400">${escapeHtml(tour.period || '')}</span>
+                    </div>
+                    <h4 class="text-base sm:text-lg font-black leading-snug">${escapeHtml(tour.title)}</h4>
+                    <ul class="space-y-1 pt-1">
+                      ${(tour.dates || [])
+                        .map(
+                          (d) => `<li class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 flex items-start gap-1.5">
+                            <span class="text-treasure-600 dark:text-treasure-400 font-black">•</span>
+                            <span>${escapeHtml(d)}</span>
+                          </li>`
+                        )
+                        .join('')}
+                    </ul>
+                    ${
+                      tour.note
+                        ? `<p class="text-xs text-slate-500 dark:text-slate-400 pt-1">${escapeHtml(tour.note)}</p>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          </section>
+
+          <section class="space-y-4">
+            <h3 class="text-lg font-black px-1">リーダー体制の歩み</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${LEADER_ERAS.map(
+                (era) => `
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300">
+                        ${escapeHtml(era.generation)}
+                      </span>
+                      <span class="text-xs font-bold text-slate-400">${escapeHtml(era.period)}</span>
+                    </div>
+                    <h4 class="text-base font-black text-slate-900 dark:text-white">${escapeHtml(era.leaders)}</h4>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed">${escapeHtml(era.description)}</p>
+                  </div>
+                </div>
+              `
+              ).join('')}
+            </div>
+          </section>
+
+          <section class="space-y-4">
+            <h3 class="text-lg font-black px-1">リリース＆ライブ・活動の歩み</h3>
+            <div class="space-y-4">
+              ${HISTORY_TIMELINE.map(
+                (item) => `
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row gap-4">
+                  <div class="sm:w-32 shrink-0">
+                    <div class="inline-block sm:block text-sm font-black px-3 py-1 rounded-xl bg-treasure-600 text-white text-center">
+                      ${escapeHtml(item.year)}
+                    </div>
+                    <div class="text-[11px] font-bold text-slate-400 mt-1.5 sm:text-center">${escapeHtml(item.category)}</div>
+                  </div>
+                  <div class="flex-1">
+                    <h4 class="text-base sm:text-lg font-black">${escapeHtml(item.title)}</h4>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">${escapeHtml(item.detail)}</p>
+                  </div>
+                </div>
+              `
+              ).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderEpisodesTab() {
+      const tags = ['ALL', ...Array.from(new Set(EPISODES.map((e) => e.tag)))];
+      const q = (state.episodeSearch || '').trim().toLowerCase();
+
+      const filtered = EPISODES.filter((ep) => {
+        if (state.episodeTag !== 'ALL' && ep.tag !== state.episodeTag) return false;
+        if (!q) return true;
+        return `${ep.title} ${ep.album} ${ep.summary} ${ep.tag}`.toLowerCase().includes(q);
+      });
+
+      return `
+        <div class="space-y-6">
+          <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+            <div>
+              <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300 mb-2">
+                EPISODE ARCHIVE
+              </span>
+              <h2 class="text-xl sm:text-2xl font-black">TREASURE エピソード図鑑</h2>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                楽曲背景やユニットの魅力、各時期のハイライトをまとめたエピソードアーカイブです。
+              </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                id="episode-search-input"
+                value="${escapeHtml(state.episodeSearch)}"
+                placeholder="エピソードや作品名で検索..."
+                class="flex-1 px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-treasure-500 transition"
+              />
+              <div class="flex flex-wrap gap-1.5">
+                ${tags
+                  .map((tag) => {
+                    const active = state.episodeTag === tag;
+                    return `
+                      <button
+                        type="button"
+                        data-episode-tag="${tag}"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition ${
+                          active
+                            ? 'bg-treasure-600 text-white shadow-sm'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        }"
+                      >
+                        ${tag === 'ALL' ? 'すべて' : escapeHtml(tag)}
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          </div>
+
+          ${
+            filtered.length > 0
+              ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  ${filtered
+                    .map(
+                      (ep) => `
+                    <article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-3 hover:border-treasure-300 dark:hover:border-treasure-700 transition">
+                      <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                          <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300">
+                            ${escapeHtml(ep.tag)}
+                          </span>
+                          <span class="text-xs font-semibold text-slate-400">${escapeHtml(ep.album)}</span>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-black leading-snug">${escapeHtml(ep.title)}</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed">${escapeHtml(ep.summary)}</p>
+                      </div>
+                    </article>
+                  `
+                    )
+                    .join('')}
+                </div>`
+              : `<div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                  一致するエピソードが見つかりませんでした。
+                </div>`
+          }
+        </div>
+      `;
+    }
+
+    function renderProfileTab() {
+      return `
+        <div class="space-y-6">
+          <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+            <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-treasure-100 text-treasure-700 dark:bg-treasure-900/50 dark:text-treasure-300 mb-2">
+              MEMBER PROFILES &amp; PHOTO LINKS
+            </span>
+            <h2 class="text-xl sm:text-2xl font-black">TREASURE プロフィール＆公式プロフィール・写真リンク</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+              メンバーごとのプロフィールと公式プロフィール詳細ページリンクをまとめています。「公式プロフィール・写真を開く」から対象ページへ遷移でき、「URL設定」から好きなカスタムURLの保存や初期値への復帰ができます。
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${OSHI_MEMBERS.map((member) => {
+              const defaultLinkUrl = member.officialProfileUrl || member.photoUrl;
+              const activeLinkUrl = getMemberPhotoUrl(member);
+              const fallbackImageSrc = member.photoUrl;
+              const hasCustomUrl = Boolean(state.memberPhotoLinks && state.memberPhotoLinks[member.id]);
+              const isEditing = state.editingMemberId === member.id;
+              const safeHref = normalizeSafeUrl(activeLinkUrl, defaultLinkUrl);
+              const previewImgSrc = hasCustomUrl && isSafeHttpUrl(activeLinkUrl) ? activeLinkUrl : fallbackImageSrc;
+
+              return `
+                <article class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col justify-between hover:border-treasure-300 dark:hover:border-treasure-700 transition">
+                  <div>
+                    <a
+                      href="${escapeHtml(safeHref)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="block relative aspect-[4/3] w-full bg-slate-100 dark:bg-slate-800 overflow-hidden group"
+                    >
+                      <img
+                        src="${escapeHtml(previewImgSrc)}"
+                        alt="${escapeHtml(member.name)} のプロフィールプレビュー"
+                        loading="lazy"
+                        onerror="this.onerror=null;this.src='${escapeHtml(fallbackImageSrc)}';"
+                        class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      />
+                      <span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-950/75 text-white backdrop-blur-sm">
+                        ${hasCustomUrl ? 'カスタムURL設定中 ↗' : '公式プロフィール ↗'}
+                      </span>
+                    </a>
+
+                    <div class="p-5 space-y-2.5">
+                      <div class="flex items-center justify-between gap-2 text-xs font-bold text-treasure-600 dark:text-treasure-400">
+                        <span>${escapeHtml(member.shortName)}</span>
+                        <span class="text-slate-400">BIRTH ${escapeHtml(member.birthday)}</span>
+                      </div>
+                      <h3 class="text-base sm:text-lg font-black leading-snug">${escapeHtml(member.name)}</h3>
+                      <p class="text-xs font-bold text-slate-500 dark:text-slate-400">${escapeHtml(member.role)}</p>
+                      <div class="flex flex-wrap gap-1.5 pt-0.5">
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          出身：${escapeHtml(member.birthplace)}
+                        </span>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          MBTI：${escapeHtml(member.mbti)}
+                        </span>
+                      </div>
+                      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">${escapeHtml(member.summary)}</p>
+                      <div class="text-xs text-slate-500 dark:text-slate-400 pt-1 space-y-1">
+                        <div><span class="font-bold text-slate-700 dark:text-slate-200">魅力：</span>${escapeHtml(member.vibe)}</div>
+                        <div><span class="font-bold text-slate-700 dark:text-slate-200">おすすめ曲：</span>${escapeHtml(member.song)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="px-5 pb-5 pt-2 space-y-3 border-t border-slate-100 dark:border-slate-800/80">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <a
+                        href="${escapeHtml(safeHref)}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-black bg-treasure-600 hover:bg-treasure-700 text-white transition shadow-sm"
+                      >
+                        <span>${hasCustomUrl ? '🖼 カスタム写真・リンクを開く' : '🖼 公式プロフィール・写真を開く'}</span>
+                        <span>↗</span>
+                      </a>
+                      <button
+                        type="button"
+                        data-edit-photo="${escapeHtml(member.id)}"
+                        class="px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+                      >
+                        ${isEditing ? '閉じる' : 'URL設定'}
+                      </button>
+                    </div>
+
+                    ${
+                      isEditing
+                        ? `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-3.5 space-y-2.5 border border-slate-200 dark:border-slate-700">
+                            <label for="photo-url-input-${member.id}" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                              ${escapeHtml(member.shortName)} のカスタムURL（未設定時は公式プロフィールURLを使用）
+                            </label>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 break-all">
+                              デフォルト公式URL：${escapeHtml(defaultLinkUrl)}
+                            </div>
+                            <input
+                              type="url"
+                              id="photo-url-input-${member.id}"
+                              data-member-photo-input="${escapeHtml(member.id)}"
+                              value="${escapeHtml(state.memberPhotoLinks[member.id] || '')}"
+                              placeholder="${escapeHtml(defaultLinkUrl)}"
+                              class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-treasure-500"
+                            />
+                            <div class="flex items-center justify-end gap-2">
+                              ${
+                                hasCustomUrl
+                                  ? `<button
+                                      type="button"
+                                      data-reset-photo="${escapeHtml(member.id)}"
+                                      class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                                    >
+                                      初期値に戻す
+                                    </button>`
+                                  : ''
+                              }
+                              <button
+                                type="button"
+                                data-save-photo="${escapeHtml(member.id)}"
+                                class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-treasure-600 hover:bg-treasure-700 text-white transition"
+                              >
+                                保存する
+                              </button>
+                            </div>
+                          </div>`
+                        : ''
+                    }
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. 全体レイアウト描画＆イベント処理
+    // =========================================================================
+
+    const TABS = [
+      { id: 'songs', label: '🎵 曲一覧＆アルバム別' },
+      { id: 'oshi', label: '💎 推し診断' },
+      { id: 'profile', label: '🪪 プロフィール' },
+      { id: 'history', label: '🗓️ 歴史＆ツアー歴' },
+      { id: 'episodes', label: '📖 エピソード図鑑' },
+    ];
+
+    function renderTabContent() {
+      switch (state.activeTab) {
+        case 'oshi':
+          return renderOshiTab();
+        case 'profile':
+          return renderProfileTab();
+        case 'history':
+          return renderHistoryTab();
+        case 'episodes':
+          return renderEpisodesTab();
+        case 'songs':
+        default:
+          return renderSongsTab();
+      }
+    }
+
+    function renderApp(focusId = null, selectionStart = null) {
+      applyTheme();
+
+      const albumBar = document.getElementById('album-scroll-bar');
+      const prevAlbumScroll = albumBar ? albumBar.scrollLeft : 0;
+
+      const appEl = document.getElementById('app');
+      if (!appEl) return;
+
+      appEl.innerHTML = `
+        <!-- ヘッダー＆ナビゲーション -->
+        <header class="sticky top-0 z-30 glass-card bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+            <button type="button" data-tab="songs" class="flex items-center gap-2.5 text-left group">
+              <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-treasure-400 to-treasure-700 text-white font-black text-base flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                💎
+              </span>
+              <div>
+                <div class="text-sm sm:text-base font-black tracking-tight leading-none">TREASURE FAN HUB</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 hidden sm:block">
+                  推し診断・歴史＆ツアー・曲一覧・エピソード図鑑・プロフィール
+                </div>
+              </div>
+            </button>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="theme-toggle-btn"
+                aria-label="テーマ切り替え"
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition border border-slate-200/60 dark:border-slate-700/60"
+              >
+                ${state.darkMode ? '☀️ ライト' : '🌙 ダーク'}
+              </button>
+            </div>
+          </div>
+
+          <!-- タブバー -->
+          <nav aria-label="メインナビゲーション" class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+            ${TABS.map((t) => {
+              const isActive = state.activeTab === t.id;
+              return `
+                <button
+                  type="button"
+                  data-tab="${t.id}"
+                  class="shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+                    isActive
+                      ? 'bg-treasure-600 text-white shadow-sm'
+                      : 'bg-slate-100/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
+                  }"
+                >
+                  ${t.label}
+                </button>
+              `;
+            }).join('')}
+          </nav>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          ${renderTabContent()}
+        </main>
+
+        <!-- フッター -->
+        <footer class="border-t border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-950/60 py-6 mt-10">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div>TREASURE FAN HUB — ファン向けインタラクティブ・アーカイブ</div>
+            <div>収録範囲：THE FIRST STEP 〜 NEW WAV / SHOCK / 未発売曲</div>
+          </div>
+        </footer>
+      `;
+
+      const nextAlbumBar = document.getElementById('album-scroll-bar');
+      if (nextAlbumBar && prevAlbumScroll > 0) {
+        nextAlbumBar.scrollLeft = prevAlbumScroll;
+      }
+
+      if (focusId) {
+        const targetInput = document.getElementById(focusId);
+        if (targetInput && typeof targetInput.focus === 'function') {
+          targetInput.focus();
+          if (selectionStart !== null && typeof targetInput.setSelectionRange === 'function') {
+            try {
+              targetInput.setSelectionRange(selectionStart, selectionStart);
+            } catch (_) {
+              // 入力タイプによっては無視
+            }
+          }
+        }
+      }
+    }
+
+    function bindEvents() {
+      const appEl = document.getElementById('app');
+      if (!appEl) return;
+
+      appEl.addEventListener('click', (e) => {
+        const target = e.target.closest('button');
+        if (!target) return;
+
+        if (target.id === 'theme-toggle-btn') {
+          state.darkMode = !state.darkMode;
+          persistState();
+          renderApp();
+          showToast(state.darkMode ? 'ダークモードに切り替えました' : 'ライトモードに切り替えました');
+          return;
+        }
+
+        const tabBtn = e.target.closest('[data-tab]');
+        if (tabBtn && tabBtn.dataset.tab) {
+          state.activeTab = tabBtn.dataset.tab;
+          state.editingMemberId = null;
+          persistState();
+          renderApp();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        const songFilterBtn = e.target.closest('[data-song-filter]');
+        if (songFilterBtn && songFilterBtn.dataset.songFilter) {
+          state.songFilter = songFilterBtn.dataset.songFilter;
+          if (state.songFilter === 'album' && !DEFAULT_ALBUMS.some((a) => a.id === state.selectedAlbumId)) {
+            state.selectedAlbumId = DEFAULT_ALBUMS[0].id;
+          }
+          persistState();
+          renderApp();
+          return;
+        }
+
+        const albumBtn = e.target.closest('[data-select-album]');
+        if (albumBtn && albumBtn.dataset.selectAlbum) {
+          state.selectedAlbumId = albumBtn.dataset.selectAlbum;
+          state.songFilter = 'album';
+          persistState();
+          renderApp();
+          return;
+        }
+
+        const songLangBtn = e.target.closest('[data-song-lang]');
+        if (songLangBtn && songLangBtn.dataset.songLang) {
+          state.songLang = songLangBtn.dataset.songLang;
+          persistState();
+          renderApp();
+          return;
+        }
+
+        if (target.id === 'clear-song-search' || target.id === 'reset-all-song-filters') {
+          state.songSearch = '';
+          if (target.id === 'reset-all-song-filters') {
+            state.songLang = 'all';
+          }
+          persistState();
+          renderApp();
+          return;
+        }
+
+        if (target.id === 'open-add-song-btn') {
+          state.showAddSongModal = true;
+          persistState();
+          renderApp('new-song-title');
+          return;
+        }
+        if (target.id === 'close-add-song-btn') {
+          state.showAddSongModal = false;
+          persistState();
+          renderApp();
+          return;
+        }
+        if (target.id === 'save-new-song-btn') {
+          const titleEl = document.getElementById('new-song-title');
+          const albumSelectEl = document.getElementById('new-song-album-select');
+          const customAlbumEl = document.getElementById('new-song-custom-album');
+          const langEl = document.getElementById('new-song-lang');
+          const moodEl = document.getElementById('new-song-mood');
+          const mvEl = document.getElementById('new-song-mv');
+          const noteEl = document.getElementById('new-song-note');
+          const isUnitEl = document.getElementById('new-song-is-unit');
+          const unitMembersEl = document.getElementById('new-song-unit-members');
+
+          const songTitle = titleEl ? titleEl.value.trim() : '';
+          if (!songTitle) {
+            showToast('曲名を入力してください', 'warn');
+            return;
+          }
+
+          const rawMv = mvEl ? mvEl.value.trim() : '';
+          const safeMv = rawMv && isSafeHttpUrl(rawMv) ? rawMv : null;
+          if (rawMv && !safeMv) {
+            showToast('MV・映像URLは http:// または https:// で始めてください', 'warn');
+            return;
+          }
+
+          const allAlbums = getAllAlbums();
+          const selectedAlbumVal = albumSelectEl ? albumSelectEl.value : allAlbums[0].id;
+          const customAlbumName = customAlbumEl ? customAlbumEl.value.trim() : '';
+
+          const soundByMood = { hype: 'beat', fresh: 'vocal', emo: 'vocal', cool: 'beat' };
+          const moodVal = moodEl ? moodEl.value : 'hype';
+          const langVal = langEl ? langEl.value : 'KR';
+          const isUnitVal = Boolean(isUnitEl && isUnitEl.checked);
+          const unitMembersVal = unitMembersEl ? unitMembersEl.value.trim() : '';
+          const noteVal = (noteEl && noteEl.value.trim()) || '追加された楽曲です。';
+
+          const newSongObj = {
+            id: `added_song_${Date.now()}`,
+            title: songTitle,
+            lang: langVal,
+            mood: moodVal,
+            sound: soundByMood[moodVal] || 'beat',
+            mv: safeMv,
+            isUnit: isUnitVal,
+            unitMembers: isUnitVal && unitMembersVal ? unitMembersVal : undefined,
+            note: noteVal,
+          };
+
+          if (selectedAlbumVal === '__NEW_ALBUM__' && customAlbumName) {
+            const newAlbumId = `custom_album_${Date.now()}`;
+            state.customAlbums = [
+              ...(state.customAlbums || []),
+              {
+                id: newAlbumId,
+                title: customAlbumName,
+                year: 'NEW RELEASE',
+                type: 'Custom Album',
+                songs: [newSongObj],
+              },
+            ];
+            state.selectedAlbumId = newAlbumId;
+          } else {
+            const targetAlbum = allAlbums.find((a) => a.id === selectedAlbumVal) || allAlbums[0];
+            state.customSongs = [
+              ...(state.customSongs || []),
+              {
+                ...newSongObj,
+                albumId: targetAlbum.id,
+                albumTitle: targetAlbum.title,
+                albumYear: targetAlbum.year,
+                albumType: targetAlbum.type,
+              },
+            ];
+          }
+
+          state.showAddSongModal = false;
+          persistState();
+          renderApp();
+          showToast(`「${songTitle}」を曲一覧に追加しました！`, 'success');
+          return;
+        }
+
+        if (target.id === 'open-add-tour-btn') {
+          state.showAddTourModal = true;
+          persistState();
+          renderApp('new-tour-title');
+          return;
+        }
+        if (target.id === 'close-add-tour-btn') {
+          state.showAddTourModal = false;
+          persistState();
+          renderApp();
+          return;
+        }
+        if (target.id === 'save-new-tour-btn') {
+          const titleEl = document.getElementById('new-tour-title');
+          const regionEl = document.getElementById('new-tour-region');
+          const periodEl = document.getElementById('new-tour-period');
+          const datesEl = document.getElementById('new-tour-dates');
+          const noteEl = document.getElementById('new-tour-note');
+
+          const tourTitle = titleEl ? titleEl.value.trim() : '';
+          if (!tourTitle) {
+            showToast('ツアー名・公演名を入力してください', 'warn');
+            return;
+          }
+
+          const rawDates = datesEl ? datesEl.value.trim() : '';
+          const parsedDates = rawDates
+            ? rawDates
+                .split(/\n|／|\//)
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : ['日程詳細は後日追加'];
+
+          const newTour = {
+            id: `custom_tour_${Date.now()}`,
+            title: tourTitle,
+            region: (regionEl && regionEl.value.trim()) || 'TOUR',
+            period: (periodEl && periodEl.value.trim()) || 'SCHEDULE',
+            dates: parsedDates,
+            note: (noteEl && noteEl.value.trim()) || '',
+          };
+
+          state.customTours = [newTour, ...(state.customTours || [])];
+          state.showAddTourModal = false;
+          persistState();
+          renderApp();
+          showToast(`「${tourTitle}」をツアー日程に追加しました！`, 'success');
+          return;
+        }
+
+        if (target.dataset.saveDiagnosis) {
+          const mode = target.dataset.saveDiagnosis;
+          const nowLabel = new Date().toLocaleString('ja-JP', {
+            month: 'numeric',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+
+          if (mode === 'song') {
+            const { topPick } = calculateSongDiagnosis();
+            const shareText = `【TREASURE 推し曲診断】今の気分にぴったりの推し曲は「${topPick.title}」（${topPick.albumTitle}・${topPick.lang}）でした！`;
+            state.savedDiagnoses = [
+              {
+                id: `diag_${Date.now()}`,
+                type: 'song',
+                headline: topPick.title,
+                shareText,
+                savedAt: nowLabel,
+              },
+              ...(state.savedDiagnoses || []),
+            ];
+          } else {
+            const { top } = calculateOshiResult();
+            const shareText = `【TREASURE 推しメン診断】私の推しメンは「${top.name}」でした！相性：${top.vibe}／おすすめ曲：${top.song}`;
+            state.savedDiagnoses = [
+              {
+                id: `diag_${Date.now()}`,
+                type: 'member',
+                headline: top.name,
+                shareText,
+                savedAt: nowLabel,
+              },
+              ...(state.savedDiagnoses || []),
+            ];
+          }
+
+          persistState();
+          renderApp();
+          showToast('診断結果を保存しました！', 'success');
+          return;
+        }
+
+        if (target.dataset.shareDiagnosis) {
+          const mode = target.dataset.shareDiagnosis;
+          if (mode === 'song') {
+            const { topPick } = calculateSongDiagnosis();
+            const shareText = `【TREASURE 推し曲診断】今の気分にぴったりの推し曲は「${topPick.title}」（${topPick.albumTitle}・${topPick.lang}）でした！`;
+            shareDiagnosisText('TREASURE 推し曲診断結果', shareText);
+          } else {
+            const { top } = calculateOshiResult();
+            const shareText = `【TREASURE 推しメン診断】私の推しメンは「${top.name}」でした！相性：${top.vibe}／おすすめ曲：${top.song}`;
+            shareDiagnosisText('TREASURE 推しメン診断結果', shareText);
+          }
+          return;
+        }
+
+        if (target.dataset.shareSaved) {
+          const item = (state.savedDiagnoses || []).find((d) => d.id === target.dataset.shareSaved);
+          if (item) {
+            shareDiagnosisText('TREASURE 診断結果', item.shareText);
+          }
+          return;
+        }
+
+        if (target.dataset.deleteSaved) {
+          state.savedDiagnoses = (state.savedDiagnoses || []).filter((d) => d.id !== target.dataset.deleteSaved);
+          persistState();
+          renderApp();
+          showToast('保存した診断結果を削除しました');
+          return;
+        }
+
+        if (target.id === 'clear-saved-diagnoses-btn') {
+          state.savedDiagnoses = [];
+          persistState();
+          renderApp();
+          showToast('保存した診断結果をすべて削除しました');
+          return;
+        }
+
+        const editPhotoBtn = e.target.closest('[data-edit-photo]');
+        if (editPhotoBtn && editPhotoBtn.dataset.editPhoto) {
+          const mId = editPhotoBtn.dataset.editPhoto;
+          state.editingMemberId = state.editingMemberId === mId ? null : mId;
+          persistState();
+          renderApp(state.editingMemberId ? `photo-url-input-${mId}` : null);
+          return;
+        }
+
+        const savePhotoBtn = e.target.closest('[data-save-photo]');
+        if (savePhotoBtn && savePhotoBtn.dataset.savePhoto) {
+          const mId = savePhotoBtn.dataset.savePhoto;
+          const inputEl = document.getElementById(`photo-url-input-${mId}`);
+          const rawUrl = inputEl ? inputEl.value.trim() : '';
+
+          if (!rawUrl) {
+            delete state.memberPhotoLinks[mId];
+            state.editingMemberId = null;
+            persistState();
+            renderApp();
+            showToast('カスタム写真URLを解除しました');
+            return;
+          }
+
+          if (!isSafeHttpUrl(rawUrl)) {
+            showToast('http:// または https:// から始まる有効なURLを入力してください', 'warn');
+            return;
+          }
+
+          state.memberPhotoLinks[mId] = rawUrl;
+          state.editingMemberId = null;
+          persistState();
+          renderApp();
+          showToast('個人写真リンクを保存しました！', 'success');
+          return;
+        }
+
+        const resetPhotoBtn = e.target.closest('[data-reset-photo]');
+        if (resetPhotoBtn && resetPhotoBtn.dataset.resetPhoto) {
+          const mId = resetPhotoBtn.dataset.resetPhoto;
+          delete state.memberPhotoLinks[mId];
+          state.editingMemberId = null;
+          persistState();
+          renderApp();
+          showToast('公式プロフィールURLに初期値を戻しました');
+          return;
+        }
+
+        if (target.dataset.oshiMode) {
+          state.oshiMode = target.dataset.oshiMode;
+          persistState();
+          renderApp();
+          return;
+        }
+
+        if (target.dataset.oshiQ !== undefined && target.dataset.oshiOpt !== undefined) {
+          const qIdx = Number(target.dataset.oshiQ);
+          const optIdx = Number(target.dataset.oshiOpt);
+          state.oshiAnswers[qIdx] = optIdx;
+          persistState();
+          renderApp();
+          return;
+        }
+
+        if (target.id === 'submit-oshi-btn') {
+          if (Object.keys(state.oshiAnswers).length < OSHI_QUESTIONS.length) {
+            showToast('すべての質問（全4問）に回答してください', 'warn');
+            return;
+          }
+          state.oshiSubmitted = true;
+          persistState();
+          renderApp();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('推しメン診断の結果を表示しました！', 'success');
+          return;
+        }
+
+        if (target.id === 'retake-oshi-btn' || target.id === 'reset-oshi-btn') {
+          state.oshiAnswers = {};
+          state.oshiSubmitted = false;
+          persistState();
+          renderApp();
+          showToast('推しメン診断をリセットしました');
+          return;
+        }
+
+        if (target.dataset.songQ !== undefined && target.dataset.songOpt !== undefined) {
+          const qIdx = Number(target.dataset.songQ);
+          const optIdx = Number(target.dataset.songOpt);
+          state.songQuizAnswers[qIdx] = optIdx;
+          persistState();
+          renderApp();
+          return;
+        }
+
+        if (target.id === 'submit-song-quiz-btn') {
+          if (Object.keys(state.songQuizAnswers).length < SONG_QUIZ_QUESTIONS.length) {
+            showToast('すべての質問（全4問）に回答してください', 'warn');
+            return;
+          }
+          state.songQuizSubmitted = true;
+          persistState();
+          renderApp();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('推し曲診断の結果を表示しました！', 'success');
+          return;
+        }
+
+        if (target.id === 'retake-song-quiz-btn' || target.id === 'reset-song-quiz-btn') {
+          state.songQuizAnswers = {};
+          state.songQuizSubmitted = false;
+          persistState();
+          renderApp();
+          showToast('推し曲診断をリセットしました');
+          return;
+        }
+
+        if (target.dataset.episodeTag) {
+          state.episodeTag = target.dataset.episodeTag;
+          persistState();
+          renderApp();
+          return;
+        }
+      });
+
+      appEl.addEventListener('input', (e) => {
+        const el = e.target;
+        if (!(el instanceof HTMLInputElement)) return;
+
+        if (el.id === 'song-search-input') {
+          const pos = el.selectionStart;
+          state.songSearch = el.value;
+          persistState();
+          renderApp('song-search-input', pos);
+        } else if (el.id === 'episode-search-input') {
+          const pos = el.selectionStart;
+          state.episodeSearch = el.value;
+          persistState();
+          renderApp('episode-search-input', pos);
+        } else if (el.dataset && el.dataset.memberPhotoInput) {
+          const memberId = el.dataset.memberPhotoInput;
+          state.memberPhotoLinks = {
+            ...(state.memberPhotoLinks || {}),
+            [memberId]: el.value,
+          };
+          persistState();
+        }
+      });
+    }
+
+    // 初期化実行
+    try {
+      bindEvents();
+      renderApp();
+    } catch (error) {
+      console.error('アプリの初期化中にエラーが発生しました:', error);
+      const appEl = document.getElementById('app');
+      if (appEl) {
+        appEl.innerHTML = `
+          <div class="max-w-xl mx-auto my-12 p-6 rounded-2xl bg-rose-50 text-rose-900 border border-rose-200">
+            <h2 class="font-black text-base">表示中にエラーが発生しました</h2>
+            <p class="text-sm mt-1">ページを再読み込みしてお試しください。</p>
+          </div>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>
